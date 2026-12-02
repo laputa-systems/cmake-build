@@ -252,11 +252,11 @@
         },
         {
           "name": "pyc",
-          "version": "3.14.10-r1",
+          "version": "3.14.10-r2",
           "license": "PSF-2.0",
-          "sha256": "8b1678559e6c29db978a923b611cd21a8bfda26d4814edefbb2d62a903bf7df8",
-          "size": 1269,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/pyc-3.14.10-r1.apk",
+          "sha256": "4fb982f4229f42e011d57a4aa3baede649bb10b1eea668c4d3f8761f791dc9ef",
+          "size": 1263,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/pyc-3.14.10-r2.apk",
           "role": "build-source",
           "target": "x86_64-unknown-linux-musl",
           "purpose": "builder image"
@@ -362,11 +362,11 @@
         },
         {
           "name": "zstd-libs",
-          "version": "1.5.7-r2",
+          "version": "1.6.0-r1",
           "license": "BSD-3-Clause OR GPL-2.0-or-later",
-          "sha256": "23c6065b0049b2406441564bcf0032515a43f78e80d76fcb85535a3803ef5d4e",
-          "size": 376646,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zstd-libs-1.5.7-r2.apk",
+          "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab",
+          "size": 347838,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zstd-libs-1.6.0-r1.apk",
           "role": "build-source",
           "target": "x86_64-unknown-linux-musl",
           "purpose": "Alpine CMake bootstrap and runtime closure"
@@ -655,11 +655,11 @@
         },
         {
           "name": "pyc",
-          "version": "3.14.10-r1",
+          "version": "3.14.10-r2",
           "license": "PSF-2.0",
-          "sha256": "327b6fa5948e31d6794fd1e49b2b0a06f0d411f37b7942ee906a00f6e3b9a3c3",
-          "size": 1254,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/pyc-3.14.10-r1.apk",
+          "sha256": "5c47c16789e3616d20dccca602780c8a46040cb1e8baa9482360022576460f0d",
+          "size": 1249,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/pyc-3.14.10-r2.apk",
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "builder image"
@@ -765,11 +765,11 @@
         },
         {
           "name": "zstd-libs",
-          "version": "1.5.7-r2",
+          "version": "1.6.0-r1",
           "license": "BSD-3-Clause OR GPL-2.0-or-later",
-          "sha256": "2bb5136c89f5b0bbe1554c8915a3b520d5aa63ae2a51d4d821eb81698db5a818",
-          "size": 365383,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/zstd-libs-1.5.7-r2.apk",
+          "sha256": "923a9b5fffbc8272ce65b67fa7f768a9e3ea55c395b36030dc11635f29645eae",
+          "size": 337611,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/zstd-libs-1.6.0-r1.apk",
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "Alpine CMake bootstrap and runtime closure"
