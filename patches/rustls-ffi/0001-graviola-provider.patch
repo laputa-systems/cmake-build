@@ -2,15 +2,14 @@ diff --git a/Cargo.lock b/Cargo.lock
 index 4f25e1b..0e6709f 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -242,6 +242,16 @@ version = "0.3.4"
+@@ -242,6 +242,15 @@ version = "0.3.4"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
  
 +[[package]]
 +name = "graviola"
-+version = "0.4.4"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "a1a15622a211648cbf64f485e0369791466d133eb6578fd99e4a61230c88a6aa"
++version = "0.4.5"
++source = "git+https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
 +dependencies = [
 + "cfg-if",
 + "getrandom 0.4.3",
@@ -19,7 +18,7 @@ index 4f25e1b..0e6709f 100644
  [[package]]
  name = "hashbrown"
  version = "0.17.1"
-@@ -520,11 +530,22 @@ dependencies = [
+@@ -520,11 +529,21 @@ dependencies = [
   "log",
   "macro_rules_attribute",
   "rustls",
@@ -32,8 +31,7 @@ index 4f25e1b..0e6709f 100644
 +[[package]]
 +name = "rustls-graviola"
 +version = "0.4.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "bf5d0a370be690f7f1aa4e1b912fde3f5f9a5c53285062fd2d6ac1a52ab3e883"
++source = "git+https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
 +dependencies = [
 + "graviola",
 + "rustls",
@@ -54,7 +52,7 @@ index 1e554e7..00630f6 100644
  prefer-post-quantum = [
      "aws-lc-rs",
      "rustls/prefer-post-quantum",
-@@ -118,6 +119,11 @@ default-features = false
+@@ -118,6 +119,15 @@ default-features = false
  [dependencies.rustls-platform-verifier]
  version = "0.7"
  
@@ -63,9 +61,28 @@ index 1e554e7..00630f6 100644
 +default-features = false
 +optional = true
 +
++[patch.crates-io]
++graviola = { git = "https://github.com/laputa-systems/graviola", rev = "bbb6286c5bd312411a79feb165232b0b3a6b19fa" }
++rustls-graviola = { git = "https://github.com/laputa-systems/graviola", rev = "bbb6286c5bd312411a79feb165232b0b3a6b19fa" }
++
  [dependencies.webpki]
  version = "0.103"
  features = ["std"]
+diff --git a/build.rs b/build.rs
+--- a/build.rs
++++ b/build.rs
+@@ -18,7 +18,9 @@ fn main() {
+     println!("cargo:include={}", include_dir.to_str().unwrap());
+-
++
+     let rustls_crypto_provider = {
+-        if cfg!(all(feature = "ring", not(feature = "aws-lc-rs"))) {
++        if cfg!(feature = "graviola") {
++            "graviola"
++        } else if cfg!(all(feature = "ring", not(feature = "aws-lc-rs"))) {
+             "ring"
+         } else {
+             "aws-lc-rs"
 diff --git a/src/crypto_provider.rs b/src/crypto_provider.rs
 index 03e7aa1..5a21aea 100644
 --- a/src/crypto_provider.rs

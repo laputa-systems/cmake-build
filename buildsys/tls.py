@@ -22,14 +22,29 @@ class TlsError(Exception):
     pass
 
 
+GRAVIOLA_REVISION = "bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+
+
 def check_tree(tree: str) -> None:
     packages = {line.split()[0] for line in tree.splitlines() if line.strip()}
     required = {"rustls-ffi", "rustls-graviola", "graviola"}
     forbidden = {"ring", "aws-lc-rs", "aws-lc-sys", "openssl", "openssl-sys", "native-tls"}
     missing = required - packages
     present = forbidden & packages
-    if missing or present:
-        raise TlsError(f"TLS dependency closure: missing {sorted(missing)}, forbidden {sorted(present)}")
+    expected_source = f"laputa-systems/graviola?rev={GRAVIOLA_REVISION}#{GRAVIOLA_REVISION}"
+    unpinned = {
+        package
+        for package, version in (("rustls-graviola", "0.4.0"), ("graviola", "0.4.5"))
+        if not any(
+            line.startswith(f"{package} v{version} (") and expected_source in line
+            for line in tree.splitlines()
+        )
+    }
+    if missing or present or unpinned:
+        raise TlsError(
+            f"TLS dependency closure: missing {sorted(missing)}, forbidden {sorted(present)}, "
+            f"unpinned {sorted(unpinned)}"
+        )
 
 
 def check_dependencies(cargo: Path, manifest: Path, target: str, env: dict[str, str], launcher: tuple[str, ...] = ()) -> None:

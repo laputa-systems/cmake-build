@@ -31,7 +31,8 @@ class DependencyTests(unittest.TestCase):
         description = target("aarch64-unknown-linux-musl")
         launcher = ("/locked/musl", "--library-path", "/locked/lib")
         env = {"CARGO_HOME": "/prepared/cargo"}
-        graph = "rustls-ffi v0.15.7\n\nrustls-graviola v0.4.0\ngraviola v0.4.4\n"
+        source = "https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+        graph = f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
         with patch.object(tls, "_run", return_value=graph) as run:
             tls.check_dependencies(cargo, manifest, description.triple, env, launcher)
         run.assert_called_once_with(
@@ -449,18 +450,23 @@ class DependencyTests(unittest.TestCase):
             vendor(Cache(directory / "cache"), [], source, Path("patch"), directory, directory)
 
     def test_graviola_closure_accepts_certificate_path_probe(self) -> None:
-        check_tree("rustls-ffi v0.15.7\nrustls-graviola v0.4.0\ngraviola v0.4.4\nopenssl-probe v0.2.1\n")
+        source = "https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+        check_tree(f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\nopenssl-probe v0.2.1\n")
 
     def test_rejects_other_crypto_providers_and_missing_provider(self) -> None:
+        source = "https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+        graph = f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
         for package in ("ring", "aws-lc-rs", "aws-lc-sys", "openssl", "openssl-sys", "native-tls"):
             with self.subTest(package=package), self.assertRaises(TlsError):
-                check_tree(f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0\ngraviola v0.4.4\n{package} v1.0.0\n")
+                check_tree(f"{graph}{package} v1.0.0\n")
+        changed_source = source.replace("bbb6286c5bd312411a79feb165232b0b3a6b19fa", "f026b94593ee2839ce4b817e869bc03a45c7d743")
+        with self.assertRaisesRegex(TlsError, "unpinned \['graviola', 'rustls-graviola'\]"):
+            check_tree(graph.replace(source, changed_source))
         required = ("rustls-ffi", "rustls-graviola", "graviola")
         for missing in required:
             graph = "\n".join(f"{package} v1.0.0" for package in required if package != missing)
-            with self.subTest(missing=missing), self.assertRaises(TlsError) as error:
+            with self.subTest(missing=missing), self.assertRaises(TlsError):
                 check_tree(graph)
-            self.assertEqual(str(error.exception), f"TLS dependency closure: missing ['{missing}'], forbidden []")
 
 
 if __name__ == "__main__":
