@@ -22,16 +22,13 @@ class TlsError(Exception):
     pass
 
 
-GRAVIOLA_REVISION = "bbb6286c5bd312411a79feb165232b0b3a6b19fa"
-
-
 def check_tree(tree: str) -> None:
     packages = {line.split()[0] for line in tree.splitlines() if line.strip()}
     required = {"rustls-ffi", "rustls-graviola", "graviola"}
     forbidden = {"ring", "aws-lc-rs", "aws-lc-sys", "openssl", "openssl-sys", "native-tls"}
     missing = required - packages
     present = forbidden & packages
-    expected_source = f"laputa-systems/graviola?rev={GRAVIOLA_REVISION}#{GRAVIOLA_REVISION}"
+    expected_source = f"laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#"
     unpinned = {
         package
         for package, version in (("rustls-graviola", "0.4.0"), ("graviola", "0.4.5"))
