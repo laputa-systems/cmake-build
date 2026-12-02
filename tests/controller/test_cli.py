@@ -57,8 +57,8 @@ class CliTests(unittest.TestCase):
                 (output / "configured-output").write_text("built")
 
             with patch.object(build, "BUILD_ROOT", directory), patch.object(build, "_prepare_inside"), \
-                    patch.object(build, "load_sources", return_value=sources), patch.object(build, "load_bootstrap"), \
-                    patch.object(build, "bootstrap_inputs", return_value=[SimpleNamespace(name="cmake", version="4.3.4-r0")]), \
+                    patch.object(build, "load_sources", return_value=sources), \
+                    patch.object(build, "load_bootstrap", return_value=SimpleNamespace(bootstrap_cmake_version="4.4.5")), \
                     patch.object(build, "_controller_digest", return_value="e" * 64), \
                     patch.object(build.Cache, "require", lambda self, item: Path(item.name)), \
                     patch.object(build.toolchain, "verify"), \

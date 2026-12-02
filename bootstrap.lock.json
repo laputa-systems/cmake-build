@@ -65,6 +65,17 @@
           "purpose": "builder image"
         },
         {
+          "name": "musl",
+          "version": "1.2.6-r3",
+          "license": "MIT",
+          "sha256": "e142255d0fa397f14318996bc10378093dcc069dc3dd1b6818c8f28a789c21da",
+          "size": 415466,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/musl-1.2.6-r3.apk",
+          "role": "build-source",
+          "target": "x86_64-unknown-linux-musl",
+          "purpose": "builder image"
+        },
+        {
           "name": "patch",
           "version": "2.8.1-r0",
           "license": "GPL-3.0-or-later",
@@ -188,6 +199,17 @@
           "sha256": "0a2c6c3fa0d90b652bbaeac362d1bfe54b75aae57631a6b448826f8b51c85170",
           "size": 117543,
           "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/make-4.4.1-r4.apk",
+          "role": "build-source",
+          "target": "aarch64-unknown-linux-musl",
+          "purpose": "builder image"
+        },
+        {
+          "name": "musl",
+          "version": "1.2.6-r3",
+          "license": "MIT",
+          "sha256": "2e17864102278d9049c3a56f1bceed9e8cf287065617e579325123443daed8a5",
+          "size": 417730,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/musl-1.2.6-r3.apk",
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "builder image"
