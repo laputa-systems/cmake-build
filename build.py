@@ -465,7 +465,7 @@ def _configure_inside(description) -> int:
         "cmake": cmake.sha256,
         "samurai": samurai.sha256,
         "ninja": ninja.sha256,
-        "bootstrap_version": lock.bootstrap_cmake_version,
+        "bootstrap_version": identity(lock.bootstrap_cmake_version.encode()),
         "image": sandbox.image_fingerprint(lock, description, DOCKERFILE),
         "controller": _controller_digest(),
     }

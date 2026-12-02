@@ -102,7 +102,7 @@ class InnerPhaseTests(InnerPhaseWorkspace):
         self.assertEqual([request.args[:2] for request in self.phase.run.call_args_list], [
             ("bootstrap", {
                 "prepare": "prepare-digest", "cmake": self.cmake.sha256, "samurai": self.samurai.sha256,
-                "ninja": self.ninja.sha256, "bootstrap_version": "4.2.1", "image": "image-digest", "controller": "controller-digest",
+                "ninja": self.ninja.sha256, "bootstrap_version": hashlib.sha256(b"4.2.1").hexdigest(), "image": "image-digest", "controller": "controller-digest",
             }),
             ("configure", {"bootstrap": "bootstrap-digest", "image": "image-digest", "controller": "controller-digest"}),
         ])
