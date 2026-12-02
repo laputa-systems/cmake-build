@@ -462,7 +462,20 @@ class DependencyTests(unittest.TestCase):
 
     def test_graviola_closure_accepts_certificate_path_probe(self) -> None:
         source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
-        check_tree(f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\nopenssl-probe v0.2.1\n")
+        check_tree(
+            f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
+            f"graviola v0.4.5 ({source}) (*)\nopenssl-probe v0.2.1\n"
+        )
+
+    def test_graviola_closure_rejects_mixed_or_foreign_provider_sources(self) -> None:
+        source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        graph = f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
+        for package, version in (("rustls-graviola", "0.4.0"), ("graviola", "0.4.5")):
+            with self.subTest(package=package), self.assertRaises(TlsError):
+                check_tree(f"{graph}{package} v{version} (registry+https://github.com/rust-lang/crates.io-index)\n")
+        foreign = f"https://mirror.example/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        with self.assertRaises(TlsError):
+            check_tree(graph.replace(source, foreign))
 
     def test_rejects_other_crypto_providers_and_missing_provider(self) -> None:
         source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
@@ -471,7 +484,7 @@ class DependencyTests(unittest.TestCase):
             with self.subTest(package=package), self.assertRaises(TlsError):
                 check_tree(f"{graph}{package} v1.0.0\n")
         changed_source = "https://github.com/laputa-systems/graviola?rev=ffffffffffffffffffffffffffffffffffffffff#ffffffff"
-        with self.assertRaisesRegex(TlsError, "unpinned \['graviola', 'rustls-graviola'\]"):
+        with self.assertRaisesRegex(TlsError, r"unpinned \['graviola', 'rustls-graviola'\]"):
             check_tree(graph.replace(source, changed_source))
         required = ("rustls-ffi", "rustls-graviola", "graviola")
         for missing in required:

@@ -183,6 +183,11 @@ class RustVendorTests(unittest.TestCase):
             self.assertEqual(tomllib.loads((directory / "config.toml").read_text()), {
                 "source": {
                     "crates-io": {"replace-with": "vendored-sources"},
+                    f"git+https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}": {
+                        "git": "https://github.com/laputa-systems/graviola",
+                        "rev": rust.GRAVIOLA_REVISION,
+                        "replace-with": "vendored-sources",
+                    },
                     "vendored-sources": {"directory": str(vendored / "vendor")},
                 },
             })
@@ -359,6 +364,11 @@ class RustStaticBuildTests(unittest.TestCase):
                 self.assertEqual(tomllib.loads((home / "config.toml").read_text()), {
                     "source": {
                         "crates-io": {"replace-with": "vendored-sources"},
+                        f"git+https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}": {
+                            "git": "https://github.com/laputa-systems/graviola",
+                            "rev": rust.GRAVIOLA_REVISION,
+                            "replace-with": "vendored-sources",
+                        },
                         "vendored-sources": {"directory": str(vendored / "vendor")},
                     },
                 })
