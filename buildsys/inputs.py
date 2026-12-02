@@ -131,6 +131,7 @@ def load_bootstrap(path: Path) -> BootstrapLock:
     if release is None:
         raise InputError(f"{path}: alpine.release must be a stable patch release")
     stable_repository = f"https://dl-cdn.alpinelinux.org/alpine/v{release[1]}/main"
+    community_repository = f"https://dl-cdn.alpinelinux.org/alpine/v{release[1]}/community"
     if not alpine["image_index_digest"].startswith("sha256:") or not hashing.is_sha256(
         alpine["image_index_digest"].removeprefix("sha256:")
     ):
@@ -141,7 +142,7 @@ def load_bootstrap(path: Path) -> BootstrapLock:
     for triple, description in TARGETS.items():
         if not description.alpine_arch:
             continue
-        if repositories.get(triple) != [stable_repository]:
+        if repositories.get(triple) not in ([stable_repository], [stable_repository, community_repository]):
             raise InputError(f"{path}: alpine.repositories.{triple} must use {stable_repository}")
     targets = document.get("targets")
     if not isinstance(targets, dict):
@@ -163,7 +164,7 @@ def load_bootstrap(path: Path) -> BootstrapLock:
                 raise InputError(f"{path}: {item.name} target {item.target} is not {triple}")
             if TARGETS[triple].alpine_arch:
                 filename = f"{item.name}-{item.version}.apk"
-                if item.url != f"{stable_repository}/{TARGETS[triple].alpine_arch}/{filename}":
+                if item.url not in {f"{repo}/{TARGETS[triple].alpine_arch}/{filename}" for repo in repositories[triple]}:
                     raise InputError(f"{path}: {item.name} must use the stable APK URL for {triple}")
             inputs.append(item)
         rust = section.get("rust")
@@ -271,7 +272,7 @@ def _check_member(member: tarfile.TarInfo, destination: Path, regular: set[str])
         _reject(name, "special")
 
 
-def safe_extract(archive: Path, destination: Path) -> Path:
+def safe_extract(archive: Path, destination: Path, *, subtree: Path | None = None) -> Path:
     """Extract a verified tar archive, rejecting every member that escapes the tree."""
     destination = Path(destination)
     if destination.exists():
@@ -281,6 +282,8 @@ def safe_extract(archive: Path, destination: Path) -> Path:
     try:
         with tarfile.open(archive, "r:*") as tar:
             members = tar.getmembers()
+            if subtree is not None:
+                members = [member for member in members if Path(member.name).is_relative_to(subtree)]
             regular = {member.name for member in members if member.isreg()}
             for member in members:
                 _check_member(member, staging, regular)
