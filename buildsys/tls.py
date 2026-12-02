@@ -65,7 +65,8 @@ def check_host_vendored(root: Path, native: Target, components: list[Input], sou
     tools = root / "phases/tools"
     vendored = root / "phases/vendor"
     names = {item.name: item for item in components}
-    required = {"rustc", "cargo", "rust-std", "rust-src", "musl", "libgcc"}
+    runtimes = ("libgcc", "libstdc++", "aws-lc", "fleet-alpine-runtime")
+    required = {"rustc", "cargo", "rust-std", "rust-src", "musl", *runtimes}
     if not required <= names.keys() or any(sum(item.name == name for item in components) != 1 for name in required):
         raise TlsError("bootstrap lock lacks or duplicates a Rust or host runtime component")
     for item in (source, *(names[name] for name in ("rustc", "cargo", "rust-std", "rust-src"))):
@@ -89,8 +90,11 @@ def check_host_vendored(root: Path, native: Target, components: list[Input], sou
         loader = safe_extract(cache.require(names["musl"]), directory / "musl") / native.musl_loader.lstrip("/")
         if not loader.is_file():
             raise TlsError("locked musl package does not contain its loader")
-        library = safe_extract(cache.require(names["libgcc"]), directory / "libgcc") / "usr/lib"
-        library_path = f"{library}{os.pathsep}{tools / 'lib'}"
+        libraries = [
+            safe_extract(cache.require(names[name]), directory / name, subtree=Path("usr/lib")) / "usr/lib"
+            for name in runtimes
+        ]
+        library_path = os.pathsep.join(str(path) for path in [*libraries, tools / "lib"])
         launcher = (str(loader), "--library-path", library_path)
         rustc = directory / "rustc"
         rustc.write_text("#!/bin/sh\nexec " + shlex.join([*launcher, str(tools / "bin/rustc")]) + ' "$@"\n')

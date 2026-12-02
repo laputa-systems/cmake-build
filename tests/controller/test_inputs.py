@@ -404,6 +404,17 @@ class CacheTests(unittest.TestCase):
 
 
 class ExtractTests(unittest.TestCase):
+    def test_runtime_extraction_keeps_library_links_and_omits_system_links(self) -> None:
+        with workspace() as directory:
+            bundle = archive(directory / "base.tar.gz", [
+                ("bin/sh", None, "/bin/busybox"),
+                ("usr/lib/libcurl.so.4.8.0", b"curl", None),
+                ("usr/lib/libcurl.so.4", None, "libcurl.so.4.8.0"),
+            ])
+            root = safe_extract(bundle, directory / "out", subtree=Path("usr/lib"))
+            self.assertEqual((root / "usr/lib/libcurl.so.4").read_bytes(), b"curl")
+            self.assertFalse((root / "bin").exists())
+
     def test_extracts_regular_tree(self) -> None:
         with workspace() as directory:
             bundle = archive(

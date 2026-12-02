@@ -8,10 +8,12 @@
     "image_manifest_reference": "laputa-systems/stuff@be2c6347b1b73401c45369cd6f2bb9b20c673c35",
     "repositories": {
       "x86_64-unknown-linux-musl": [
-        "https://dl-cdn.alpinelinux.org/alpine/v3.24/main"
+        "https://dl-cdn.alpinelinux.org/alpine/v3.24/main",
+        "https://dl-cdn.alpinelinux.org/alpine/v3.24/community"
       ],
       "aarch64-unknown-linux-musl": [
-        "https://dl-cdn.alpinelinux.org/alpine/v3.24/main"
+        "https://dl-cdn.alpinelinux.org/alpine/v3.24/main",
+        "https://dl-cdn.alpinelinux.org/alpine/v3.24/community"
       ]
     }
   },
@@ -20,6 +22,17 @@
       "architecture": "x86_64",
       "platform": "linux/amd64",
       "packages": [
+        {
+          "name": "aws-lc",
+          "version": "5.0.0-r3",
+          "license": "(Apache-2.0 OR ISC) AND BSD-3-Clause AND MIT AND OpenSSL",
+          "sha256": "f82137ce591faeb7052f93eb5106856b4b41dfcc8046cc2f3da5529bafdd52fb",
+          "size": 1576472,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/x86_64/aws-lc-5.0.0-r3.apk",
+          "role": "build-source",
+          "target": "x86_64-unknown-linux-musl",
+          "purpose": "Cargo Git and SSH runtime"
+        },
         {
           "name": "libgcc",
           "version": "15.2.0-r5",
@@ -119,9 +132,9 @@
           {
             "name": "cargo",
             "version": "1.100.0-nightly",
-            "url": "https://static.rust-lang.org/dist/2026-09-15/cargo-nightly-x86_64-unknown-linux-musl.tar.xz",
-            "sha256": "a905fe818906ad0f63a619ebf97a3146ff7d9f183fa9805dcfd22bcd40b19510",
-            "size": 12303508,
+            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:fe6137d163b53f9bbc1a75c6c4361c4aca855d300301909ace5566cd1b4720ac",
+            "sha256": "fe6137d163b53f9bbc1a75c6c4361c4aca855d300301909ace5566cd1b4720ac",
+            "size": 10502644,
             "role": "build-source",
             "target": "all"
           },
@@ -151,6 +164,15 @@
             "size": 5927464,
             "role": "build-source",
             "target": "all"
+          },
+          {
+            "name": "fleet-alpine-runtime",
+            "version": "3.24.2-be2c6347",
+            "url": "https://oci.17166969.xyz/v2/fleet/alpine/blobs/sha256:ef21917d93e55c03ece559ea55143fb462d907d3f1afe7a74a21987f539b4bf3",
+            "sha256": "ef21917d93e55c03ece559ea55143fb462d907d3f1afe7a74a21987f539b4bf3",
+            "size": 11650099,
+            "role": "build-source",
+            "target": "all"
           }
         ]
       }
@@ -159,6 +181,17 @@
       "architecture": "aarch64",
       "platform": "linux/arm64",
       "packages": [
+        {
+          "name": "aws-lc",
+          "version": "5.0.0-r3",
+          "license": "(Apache-2.0 OR ISC) AND BSD-3-Clause AND MIT AND OpenSSL",
+          "sha256": "85e8626a48a9989b5a76cf4496ee67e689af639d8fecd6654f801e4d991cb878",
+          "size": 1425669,
+          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/aws-lc-5.0.0-r3.apk",
+          "role": "build-source",
+          "target": "aarch64-unknown-linux-musl",
+          "purpose": "Cargo Git and SSH runtime"
+        },
         {
           "name": "libgcc",
           "version": "15.2.0-r5",
@@ -288,6 +321,15 @@
             "url": "https://static.rust-lang.org/dist/2026-09-15/rust-src-nightly.tar.xz",
             "sha256": "dee5c574fab79b4b45aa24f7260613977d820e62013a7923647c066c10bdaec5",
             "size": 5927464,
+            "role": "build-source",
+            "target": "all"
+          },
+          {
+            "name": "fleet-alpine-runtime",
+            "version": "3.24.2-be2c6347",
+            "url": "https://oci.17166969.xyz/v2/fleet/alpine/blobs/sha256:684860d124cca72bcf90f6393e79e448a15c33080133f84c88d76095ea573d97",
+            "sha256": "684860d124cca72bcf90f6393e79e448a15c33080133f84c88d76095ea573d97",
+            "size": 11513833,
             "role": "build-source",
             "target": "all"
           }

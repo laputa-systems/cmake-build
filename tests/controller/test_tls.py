@@ -282,7 +282,8 @@ class DependencyTests(unittest.TestCase):
         components = bootstrap_inputs(load_bootstrap(ROOT / "bootstrap.lock.json"), native.triple)
         locked = {item.name: item for item in components}
         source = next(item for item in load_sources(ROOT / "sources.lock.json") if item.name == "rustls-ffi-source")
-        names = ("rustc", "cargo", "rust-std", "rust-src", "musl", "libgcc")
+        libraries = ("libgcc", "libstdc++", "aws-lc", "fleet-alpine-runtime")
+        names = ("rustc", "cargo", "rust-std", "rust-src", "musl", *libraries)
         required = [locked[name] for name in names]
 
         with workspace() as directory:
@@ -313,8 +314,8 @@ class DependencyTests(unittest.TestCase):
                 "LD_LIBRARY_PATH": "/host/lib", "LD_PRELOAD": "/host/preload.so",
             }
 
-            def extract(package, destination):
-                unpacked.append((package, destination))
+            def extract(package, destination, *, subtree=None):
+                unpacked.append((package, destination, subtree))
                 if package.name == "musl":
                     loader = destination / native.musl_loader.removeprefix("/")
                     loader.parent.mkdir(parents=True)
@@ -330,10 +331,11 @@ class DependencyTests(unittest.TestCase):
                 self.assertEqual(temporary.parent, directory)
                 self.assertTrue(temporary.name.startswith("cargo-host-check-"))
                 loader = temporary / "musl" / native.musl_loader.removeprefix("/")
-                libgcc = temporary / "libgcc/usr/lib"
+                runtime = [temporary / name / "usr/lib" for name in libraries]
+                library_path = os.pathsep.join(str(path) for path in [*runtime, tools / "lib"])
                 rustc = temporary / "rustc"
                 cargo_home = temporary / "cargo"
-                self.assertEqual(launcher, (str(loader), "--library-path", f"{libgcc}{os.pathsep}{tools / 'lib'}"))
+                self.assertEqual(launcher, (str(loader), "--library-path", library_path))
                 self.assertEqual(rustc.read_text(), "#!/bin/sh\nexec " + shlex.join([
                     *launcher, str(tools / "bin/rustc"),
                 ]) + ' "$@"\n')
@@ -356,7 +358,10 @@ class DependencyTests(unittest.TestCase):
                 self.assertEqual([call.args[0] for call in require.call_args_list], [source, *required])
                 self.assertEqual(checked_targets, targets)
                 self.assertEqual(homes, [homes[0], homes[0]])
-                self.assertEqual(unpacked, [(Path(name), homes[0] / name) for name in ("musl", "libgcc")])
+                self.assertEqual(unpacked, [
+                    (Path("musl"), homes[0] / "musl", None),
+                    *((Path(name), homes[0] / name, Path("usr/lib")) for name in libraries),
+                ])
                 self.assertFalse(homes[0].exists())
 
                 verify.reset_mock()
