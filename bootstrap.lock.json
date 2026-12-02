@@ -291,9 +291,9 @@
           {
             "name": "cargo",
             "version": "1.100.0-nightly",
-            "url": "https://static.rust-lang.org/dist/2026-09-15/cargo-nightly-aarch64-unknown-linux-musl.tar.xz",
-            "sha256": "7fce0df58a1b125f6873e2b87513da3077c36e6e9bdf46ee7a6b847d435e9413",
-            "size": 11716492,
+            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:8d625075fea8a72dc7cd0456eb5bfcfee3266e51db472aa7da03a3e52aec6dfa",
+            "sha256": "8d625075fea8a72dc7cd0456eb5bfcfee3266e51db472aa7da03a3e52aec6dfa",
+            "size": 9535392,
             "role": "build-source",
             "target": "all"
           },
