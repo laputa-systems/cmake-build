@@ -79,9 +79,8 @@ def network(*, root: Path, phase: Path, image: str, target: Target) -> None:
     scratch = root / '.work/tmp'
     scratch.mkdir(parents=True, exist_ok=True)
     sources = {item.name: item for item in load_sources(root / 'sources.lock.json') if item.target in ('all', target.triple)}
-    openssl = sources.get(f'openssl-test-{target.machine}')
     cmake_source = sources.get('cmake-source')
-    if openssl is None or cmake_source is None:
+    if cmake_source is None:
         raise QualificationError('network qualification inputs are missing from the lock')
     with tempfile.TemporaryDirectory(prefix='network-qualification-', dir=scratch) as temporary:
         directory = Path(temporary)
@@ -89,14 +88,13 @@ def network(*, root: Path, phase: Path, image: str, target: Target) -> None:
         qualification.mkdir()
         shutil.copytree(phase, qualification / 'relocated cmake', symlinks=True,
                         ignore=shutil.ignore_patterns('phase.json', 'state.json'))
-        tools = safe_extract(Cache(root / '.work/cache', offline=True).require(openssl), directory / 'openssl')
         suite = root / 'tests/acceptance/network'
         local = sandbox.run_sealed(
             image, ['python3', '/suite/run.py'], target=target,
             mounts=[(qualification, '/qualification'), (qualification / 'relocated cmake', '/qualification/relocated cmake'),
-                    (suite, '/suite'), (tools / 'usr/bin/openssl', '/tools/openssl')],
+                    (suite, '/suite')],
             env={'TMPDIR': '/qualification'}, workdir='/qualification', timeout=1800,
-            read_only=frozenset({'/qualification/relocated cmake', '/suite', '/tools/openssl'}),
+            read_only=frozenset({'/qualification/relocated cmake', '/suite'}),
         )
         print(local.stdout, end='')
         if local.returncode or 'local HTTPS qualification: 11 cases passed' not in local.stdout:

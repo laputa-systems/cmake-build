@@ -16,25 +16,14 @@ root = Path('/qualification')
 cmake = root / 'relocated cmake/bin/cmake'
 work = root / 'network suite'
 work.mkdir(parents=True, exist_ok=True)
-openssl = '/tools/openssl'
+fixtures = Path(__file__).parent / 'certificates'
 env = {key: value for key, value in os.environ.items() if key.lower() not in {'ssl_cert_file', 'ssl_cert_dir', 'https_proxy', 'http_proxy', 'all_proxy', 'no_proxy'}}
 env.update({'PATH': '/usr/bin:/bin', 'HOME': str(work), 'TMPDIR': str(work)})
 
 
-def make_cert(*args: str) -> None:
-    result = subprocess.run([openssl, *args], cwd=work, env=env, text=True, capture_output=True, timeout=30, check=False)
-    if result.returncode:
-        raise RuntimeError(f'certificate generation failed: {result.stderr}')
-
-
-make_cert('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'ca.key', '-out', 'ca.pem', '-days', '2', '-subj', '/CN=Test CA', '-addext', 'basicConstraints=critical,CA:TRUE')
-make_cert('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'server.key', '-out', 'server.csr', '-subj', '/CN=localhost')
-(work / 'ext.cnf').write_text('subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\n')
-make_cert('x509', '-req', '-in', 'server.csr', '-CA', 'ca.pem', '-CAkey', 'ca.key', '-CAcreateserial', '-out', 'server.pem', '-days', '1', '-extfile', 'ext.cnf')
-make_cert('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'other.key', '-out', 'other.pem', '-days', '2', '-subj', '/CN=Other CA', '-addext', 'basicConstraints=critical,CA:TRUE')
 certs = work / 'certs'
 certs.mkdir()
-(certs / 'ca.pem').write_bytes((work / 'ca.pem').read_bytes())
+(certs / 'ca.pem').write_bytes((fixtures / 'ca.pem').read_bytes())
 body = b'local TLS payload\n'
 
 
@@ -95,7 +84,7 @@ class ProxyServer(socketserver.ThreadingTCPServer):
 
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.load_cert_chain(work / 'server.pem', work / 'server.key')
+context.load_cert_chain(fixtures / 'server.pem', fixtures / 'server.key')
 server.socket = context.wrap_socket(server.socket, server_side=True)
 proxy = ProxyServer(('127.0.0.1', 0), Proxy)
 threads = [threading.Thread(target=item.serve_forever, daemon=True) for item in (server, proxy)]
@@ -113,7 +102,7 @@ def download(name: str, *, host: str = 'localhost', path: str = '/payload', ca: 
                       'list(GET status 0 code)\nmessage("DOWNLOAD_STATUS=${code}")\n')
     values = dict(variables or {})
     if ca:
-        values['CMAKE_TLS_CAINFO'] = str(work / ca)
+        values['CMAKE_TLS_CAINFO'] = str(fixtures / ca)
     result = subprocess.run([str(cmake), *(f'-D{key}={value}' for key, value in values.items()), '-P', str(script)],
                             cwd=work, env={**env, **(environment or {})}, text=True, capture_output=True, timeout=45, check=False)
     passed = result.returncode == 0 and 'DOWNLOAD_STATUS=0' in result.stderr and destination.is_file() and destination.read_bytes() == body
@@ -135,7 +124,7 @@ try:
     download('hash-mismatch', ca='ca.pem', expected_hash='0' * 64, success=False)
     download('untrusted', ca='other.pem', success=False)
     download('hostname', host='127.0.0.1', ca='ca.pem', success=False)
-    download('ssl-cert-file', environment={'SSL_CERT_FILE': str(work / 'ca.pem')})
+    download('ssl-cert-file', environment={'SSL_CERT_FILE': str(fixtures / 'ca.pem')})
     download('ssl-cert-dir', environment={'SSL_CERT_DIR': str(certs)})
     download('default-verification', success=False)
     download('verify-off', variables={'CMAKE_TLS_VERIFY': 'OFF'})

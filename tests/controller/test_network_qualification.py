@@ -7,9 +7,9 @@ from contextlib import nullcontext, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from helpers import archive, file_sha256, workspace, write_lock
+from helpers import workspace, write_lock
 
-from buildsys import inputs, qualify, sandbox, targets
+from buildsys import qualify, sandbox, targets
 
 
 class NetworkQualificationTests(unittest.TestCase):
@@ -19,9 +19,7 @@ class NetworkQualificationTests(unittest.TestCase):
             'name': 'cmake-source', 'version': '1', 'role': 'source', 'target': 'all',
             'url': 'https://example.invalid/cmake.tar.gz', 'sha256': 'a' * 64, 'size': 10,
         }
-        openssl = {**source, 'name': 'openssl-test-x86_64', 'role': 'test',
-                   'target': 'aarch64-unknown-linux-musl'}
-        for entries in ([source, openssl], [{**openssl, 'target': target.triple}]):
+        for entries in ([], [{**source, 'target': 'aarch64-unknown-linux-musl'}]):
             with (
                 self.subTest(entries=entries),
                 workspace() as root,
@@ -54,18 +52,11 @@ class NetworkQualificationTests(unittest.TestCase):
             with self.subTest(message=message), workspace() as root:
                 if message:
                     (root / '.work/tmp').mkdir(parents=True)
-                package = archive(root / 'openssl.apk', [('usr/bin/openssl', b'locked openssl', None)])
                 lock = root / 'sources.lock.json'
                 write_lock(lock, [
-                    {'name': 'openssl-test-x86_64', 'version': '1', 'role': 'test', 'target': target.triple,
-                     'url': 'https://example.invalid/openssl.apk', 'sha256': file_sha256(package),
-                     'size': package.stat().st_size},
                     {'name': 'cmake-source', 'version': '1', 'role': 'source', 'target': 'all',
                      'url': source_url, 'sha256': source_digest, 'size': 10},
                 ])
-                cache = inputs.Cache(root / '.work/cache', offline=True)
-                openssl, _ = inputs.load_sources(lock)
-                cache.store(package, openssl)
                 phase = root / 'candidate'
                 (phase / 'bin').mkdir(parents=True)
                 (phase / 'bin/cmake').write_bytes(b'staged cmake')
@@ -85,9 +76,6 @@ class NetworkQualificationTests(unittest.TestCase):
                         '/qualification/relocated cmake': candidate,
                         '/suite': suite / 'internet' if networked else suite,
                     }
-                    if not networked:
-                        expected['/tools/openssl'] = qualification.parent / 'openssl/usr/bin/openssl'
-                        self.assertEqual(paths['/tools/openssl'].read_bytes(), b'locked openssl')
                     self.assertEqual(paths, expected)
                     self.assertEqual(qualification.parent.parent, root / '.work/tmp')
                     self.assertEqual(qualification.name, 'qualification')
