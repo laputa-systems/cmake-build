@@ -57,6 +57,7 @@ def load_sources(path: Path) -> list[Input]:
 class BootstrapLock:
     builder_base: str
     reference_image: str
+    bootstrap_cmake_version: str
     targets: dict[str, tuple[Input, ...]]
 
 
@@ -111,6 +112,9 @@ def load_bootstrap(path: Path) -> BootstrapLock:
         document = locks.load_bootstrap(path)
     except LockError as error:
         raise InputError(str(error)) from error
+    bootstrap_cmake_version = document.get("bootstrap_cmake_version")
+    if not isinstance(bootstrap_cmake_version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", bootstrap_cmake_version):
+        raise InputError(f"{path}: bootstrap_cmake_version must pin a stable CMake release")
     reference_image = document.get("reference_image")
     prefix = "debian@sha256:"
     if not isinstance(reference_image, str) or not reference_image.startswith(prefix) or not hashing.is_sha256(reference_image[len(prefix):]):
@@ -175,6 +179,7 @@ def load_bootstrap(path: Path) -> BootstrapLock:
     return BootstrapLock(
         builder_base=f'{alpine["image"]}@{alpine["image_index_digest"]}',
         reference_image=reference_image,
+        bootstrap_cmake_version=bootstrap_cmake_version,
         targets=target_inputs,
     )
 

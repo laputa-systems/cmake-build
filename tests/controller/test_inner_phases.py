@@ -38,8 +38,7 @@ class InnerPhaseWorkspace(unittest.TestCase):
         self.ninja = self.input("ninja-source", "1.13.2", "n")
         self.rustls = self.input("rustls-ffi-source", "0.15.0", "r")
         self.sources = [self.cmake, self.samurai, self.ninja, self.rustls]
-        self.package = self.input("cmake", "4.2.1-r3", "p")
-        self.lock = build.BootstrapLock("fixture-index", "fixture-reference", {self.target.triple: (self.package,)})
+        self.lock = build.BootstrapLock("fixture-index", "fixture-reference", "4.2.1", {self.target.triple: ()})
         self.inventory = (build.patches.Patch("fix.patch", "p" * 64, b"patch"),)
         self.kache = self.work / "tmp/build-kache"
         self.enterContext(patch.multiple(
@@ -103,7 +102,7 @@ class InnerPhaseTests(InnerPhaseWorkspace):
         self.assertEqual([request.args[:2] for request in self.phase.run.call_args_list], [
             ("bootstrap", {
                 "prepare": "prepare-digest", "cmake": self.cmake.sha256, "samurai": self.samurai.sha256,
-                "ninja": self.ninja.sha256, "image": "image-digest", "controller": "controller-digest",
+                "ninja": self.ninja.sha256, "bootstrap_version": "4.2.1", "image": "image-digest", "controller": "controller-digest",
             }),
             ("configure", {"bootstrap": "bootstrap-digest", "image": "image-digest", "controller": "controller-digest"}),
         ])
@@ -119,24 +118,6 @@ class InnerPhaseTests(InnerPhaseWorkspace):
         self.stdout.truncate()
         self.assertEqual(build._configure_inside(self.target), 0)
         self.assertEqual(self.stdout.getvalue(), f"configure built at {self.phases / 'configure'} (fingerprint-0123)\n")
-
-    def test_configure_rejects_missing_duplicate_or_invalid_bootstrap_package(self) -> None:
-        self.enterContext(patch.object(build, "_prepare_inside", return_value=0))
-        for packages, diagnostic in (
-            ((), "lock must contain exactly one bootstrap CMake package"),
-            ((self.package, self.package), "lock must contain exactly one bootstrap CMake package"),
-            ((self.input("cmake", "4.2.1", "p"),), "invalid bootstrap CMake package version '4.2.1'"),
-        ):
-            with self.subTest(packages=packages), self.assertRaises(SystemExit) as caught:
-                self.stderr.seek(0)
-                self.stderr.truncate()
-                self.load_bootstrap.return_value = build.BootstrapLock("fixture-index", "fixture-reference", {self.target.triple: packages})
-                build._configure_inside(self.target)
-            self.assertEqual(caught.exception.code, 2)
-            self.assertEqual(self.stderr.getvalue(), f"error: {self.target.triple}: {diagnostic}\n")
-        self.verify_tools.assert_not_called()
-        self.bootstrap_build.assert_not_called()
-        self.phase.run.assert_not_called()
 
     def test_build_binds_exact_phase_outputs_and_mode(self) -> None:
         configure = self.enterContext(patch.object(build, "_configure_inside", return_value=0))
@@ -201,7 +182,7 @@ class PreparePhaseTests(InnerPhaseWorkspace):
         self.musl = self.input("musl-source", "1.2.6", "m")
         self.headers = self.input("linux-headers", "6.19-r0", "h")
         self.load_sources.return_value = [self.toolchain, self.musl]
-        self.lock = build.BootstrapLock("fixture-index", "fixture-reference", {self.target.triple: (self.headers,)})
+        self.lock = build.BootstrapLock("fixture-index", "fixture-reference", "4.2.1", {self.target.triple: (self.headers,)})
         self.load_bootstrap.return_value = self.lock
         self.toolchain_dir = self.prepared / "toolchain"
         self.sysroot = self.prepared / "sysroot"
@@ -255,7 +236,7 @@ class PreparePhaseTests(InnerPhaseWorkspace):
         for sources, packages in cases:
             with self.subTest(sources=sources, packages=packages), self.assertRaises(SystemExit) as caught:
                 self.load_sources.return_value = sources
-                self.load_bootstrap.return_value = build.BootstrapLock("fixture-index", "fixture-reference", {self.target.triple: packages})
+                self.load_bootstrap.return_value = build.BootstrapLock("fixture-index", "fixture-reference", "4.2.1", {self.target.triple: packages})
                 self.stderr.seek(0)
                 self.stderr.truncate()
                 build._prepare_inside(self.target)

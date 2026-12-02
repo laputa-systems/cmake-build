@@ -27,7 +27,7 @@ class FetchCommandTests(unittest.TestCase):
         self.other = self.input("native-source", self.native.triple, 23)
         self.native_package = self.input("native-package", self.native.triple, 31)
         self.target_package = self.input("target-package", self.target.triple, None)
-        self.lock = build.BootstrapLock("fixture-base", "fixture-reference", {
+        self.lock = build.BootstrapLock("fixture-base", "fixture-reference", "4.2.1", {
             self.native.triple: (self.native_package,), self.target.triple: (self.target_package,),
         })
         self.sources = [self.source, self.selected, self.other]
