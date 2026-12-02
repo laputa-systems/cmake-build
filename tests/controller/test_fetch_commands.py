@@ -27,7 +27,7 @@ class FetchCommandTests(unittest.TestCase):
         self.other = self.input("native-source", self.native.triple, 23)
         self.native_package = self.input("native-package", self.native.triple, 31)
         self.target_package = self.input("target-package", self.target.triple, None)
-        self.lock = build.BootstrapLock("fixture-index", "fixture-reference", {
+        self.lock = build.BootstrapLock("fixture-base", "fixture-reference", {
             self.native.triple: (self.native_package,), self.target.triple: (self.target_package,),
         })
         self.sources = [self.source, self.selected, self.other]
@@ -47,7 +47,6 @@ class FetchCommandTests(unittest.TestCase):
         self.enterContext(patch.object(build.sandbox, "in_container", return_value=False))
         self.pull = self.enterContext(patch.object(build.sandbox, "pull_image"))
         self.pull_reference = self.enterContext(patch.object(build.sandbox, "pull_reference"))
-        self.image_reference = self.enterContext(patch.object(build.sandbox, "image_reference", return_value="fixture-base"))
         self.build_image = self.enterContext(patch.object(build.sandbox, "build_image", return_value="fixture-builder"))
         self.run_fetch = self.enterContext(patch.object(build.sandbox, "run_fetch"))
         self.install_tools = self.enterContext(patch.object(build.rust, "install_tools"))
@@ -75,7 +74,6 @@ class FetchCommandTests(unittest.TestCase):
         self.load_sources.assert_called_once_with(self.root / "sources.lock.json")
         self.load_bootstrap.assert_called_once_with(self.root / "bootstrap.lock.json")
         self.cache_factory.assert_called_once_with(self.cache_root)
-        self.image_reference.assert_called_once_with(self.lock)
         self.assertEqual(self.cache.require.call_args_list, [
             call(self.source), call(self.selected), call(self.target_package), call(self.target_package), call(self.native_package),
         ])

@@ -2,9 +2,9 @@
   "schema_version": 1,
   "alpine": {
     "release": "3.24.2",
-    "image": "alpine",
-    "image_index_digest": "sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6",
-    "image_manifest_reference": "alpinelinux/docker-alpine@1c744e2d49059e51b063a11a6e3e18c9ccf04ab8",
+    "image": "oci.17166969.xyz/fleet/alpine",
+    "image_index_digest": "sha256:18e8d8bac0133eb0e38c6c29bf0ec278fab454b3af55de7326ef5b7afbddb793",
+    "image_manifest_reference": "laputa-systems/stuff@be2c6347b1b73401c45369cd6f2bb9b20c673c35",
     "repositories": {
       "x86_64-unknown-linux-musl": [
         "https://dl-cdn.alpinelinux.org/alpine/v3.24/main"
@@ -20,133 +20,12 @@
       "platform": "linux/amd64",
       "packages": [
         {
-          "name": "acl-libs",
-          "version": "2.3.2-r1",
-          "license": "LGPL-2.1-or-later AND GPL-2.0-or-later",
-          "sha256": "3f02851d586c25d97ba8b5b845615aacc209ae7eaeb6f7843eca76d85da2249d",
-          "size": 14335,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/acl-libs-2.3.2-r1.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "cmake",
-          "version": "4.2.3-r0",
-          "license": "BSD-3-Clause",
-          "sha256": "960e712886a5453c2c2573364ecc98c28fc7e081270396c5d9a69756caa102c8",
-          "size": 23946975,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/cmake-4.2.3-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "gdbm",
-          "version": "1.26-r0",
-          "license": "GPL-3.0-or-later",
-          "sha256": "3278ccba30b241168ca4ab93c919be805411b918fdc062f06d3684d12dc33ae3",
-          "size": 31902,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/gdbm-1.26-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Python gdbm runtime closure"
-        },
-        {
-          "name": "libarchive",
-          "version": "3.8.11-r0",
-          "license": "BSD-2-Clause AND BSD-3-Clause AND Public-Domain",
-          "sha256": "275ca3b65a540656c91f776a7e0f3ceee5240982218d16b6acba7d040f765599",
-          "size": 325544,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libarchive-3.8.11-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "libbz2",
-          "version": "1.0.8-r6",
-          "license": "bzip2-1.0.6",
-          "sha256": "2737e2b23ed08d4911ee62cd0163b5f4bf0379cacf4dc35b23a00209584c98fd",
-          "size": 35467,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libbz2-1.0.8-r6.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libcrypto3",
-          "version": "3.5.10-r0",
-          "license": "Apache-2.0",
-          "sha256": "4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817",
-          "size": 1981271,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libexpat",
-          "version": "2.11.0-r0",
-          "license": "MIT",
-          "sha256": "3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07",
-          "size": 65235,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libexpat-2.11.0-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libffi",
-          "version": "3.8.2-r0",
-          "license": "MIT",
-          "sha256": "626b8ca00072038446b7d3a369fa466e185f1d0de10125c00873768a65eeb368",
-          "size": 21171,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libffi-3.8.2-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
           "name": "libgcc",
           "version": "15.2.0-r5",
           "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
           "sha256": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637",
           "size": 80348,
           "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libgcc-15.2.0-r5.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libncursesw",
-          "version": "6.6_p20260516-r0",
-          "license": "X11",
-          "sha256": "cf8caa8a88bc4ce9d9e395567fefaf9ef7fbd55c50ae6155b35c1b58f3755023",
-          "size": 159438,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libncursesw-6.6_p20260516-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libpanelw",
-          "version": "6.6_p20260516-r0",
-          "license": "X11",
-          "sha256": "057be8b1b788580f4cb72c382a6dcc03467d15bd69700f32192bd709e7a57a12",
-          "size": 5563,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libpanelw-6.6_p20260516-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libssl3",
-          "version": "3.5.10-r0",
-          "license": "Apache-2.0",
-          "sha256": "f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4",
-          "size": 383411,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk",
           "role": "build-source",
           "target": "x86_64-unknown-linux-musl",
           "purpose": "builder image"
@@ -163,17 +42,6 @@
           "purpose": "builder image"
         },
         {
-          "name": "libuv",
-          "version": "1.52.1-r0",
-          "license": "MIT",
-          "sha256": "a0074b92335b4d8b16c001a9a580caced88aa5de0552a02dc32a9ee0ed5aaa03",
-          "size": 99585,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libuv-1.52.1-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
           "name": "linux-headers",
           "version": "7.0.0-r1",
           "license": "GPL-2.0-only",
@@ -183,17 +51,6 @@
           "role": "build-source",
           "target": "x86_64-unknown-linux-musl",
           "purpose": "builder image"
-        },
-        {
-          "name": "lz4-libs",
-          "version": "1.10.0-r1",
-          "license": "BSD-2-Clause AND GPL-2.0-or-later",
-          "sha256": "3ad4912ab8ecf5f6236fdb751f88243006b3a8f152684e455b781e16284dd298",
-          "size": 79080,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/lz4-libs-1.10.0-r1.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
         },
         {
           "name": "make",
@@ -207,122 +64,12 @@
           "purpose": "builder image"
         },
         {
-          "name": "mpdecimal",
-          "version": "4.0.1-r0",
-          "license": "BSD-2-Clause",
-          "sha256": "1278f374bbc8b4aad674244458cca5fc63e0780a921138eef400d5db64381a31",
-          "size": 78803,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/mpdecimal-4.0.1-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "musl",
-          "version": "1.2.6-r3",
-          "license": "MIT",
-          "sha256": "e142255d0fa397f14318996bc10378093dcc069dc3dd1b6818c8f28a789c21da",
-          "size": 415466,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/musl-1.2.6-r3.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "ncurses-terminfo-base",
-          "version": "6.6_p20260516-r0",
-          "license": "X11",
-          "sha256": "ce83be6d0bd10584a53c3a5868cc1595ce5f0f8e0b621f8f7f70b6144e521fc9",
-          "size": 22172,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ncurses-terminfo-base-6.6_p20260516-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
           "name": "patch",
           "version": "2.8.1-r0",
           "license": "GPL-3.0-or-later",
           "sha256": "9ea3be7dca8efce2031dbf3f885a54ad75515f2afe9a19e238d79e2ffbbe4240",
           "size": 69631,
           "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/patch-2.8.1-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "pyc",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "4fb982f4229f42e011d57a4aa3baede649bb10b1eea668c4d3f8761f791dc9ef",
-          "size": 1263,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/pyc-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "python3",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "ef4c4688fa4360e7b544aa723374fb202af25ff662b0b6adef2cd34f03254c7b",
-          "size": 8482165,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/python3-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "python3-pyc",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "95ee050d81b33e4565a7d1267152f63fb054141e719df5e7ec3d7eb7f7a4d659",
-          "size": 1327,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/python3-pyc-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "python3-pycache-pyc0",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "95c7b4733bd86b55b68732e367d5fca30c3c1bdd13f937f64168605d8ef8b6c1",
-          "size": 4641951,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/python3-pycache-pyc0-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "readline",
-          "version": "8.3.3-r1",
-          "license": "GPL-3.0-or-later",
-          "sha256": "766911ecb986a6c5cf0841a6b556cd1e9dbbf22b3559726de32416486cd15c81",
-          "size": 127194,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/readline-8.3.3-r1.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "rhash-libs",
-          "version": "1.4.6-r0",
-          "license": "0BSD",
-          "sha256": "7d14a70040f83f40ae5ea8829e3eb58d82f06d959478658b81b30033d390651f",
-          "size": 143468,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/rhash-libs-1.4.6-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "sqlite-libs",
-          "version": "3.53.4-r0",
-          "license": "blessing",
-          "sha256": "a8a216e53d22faa3f04d2e3650c1991af66f8d0b42fadff5afcdb9afb60b19e5",
-          "size": 877769,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/sqlite-libs-3.53.4-r0.apk",
           "role": "build-source",
           "target": "x86_64-unknown-linux-musl",
           "purpose": "builder image"
@@ -348,28 +95,6 @@
           "role": "build-source",
           "target": "x86_64-unknown-linux-musl",
           "purpose": "builder image"
-        },
-        {
-          "name": "zlib",
-          "version": "1.4-r0",
-          "license": "Zlib",
-          "sha256": "7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb",
-          "size": 56761,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zlib-1.4-r0.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "zstd-libs",
-          "version": "1.6.0-r1",
-          "license": "BSD-3-Clause OR GPL-2.0-or-later",
-          "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab",
-          "size": 347838,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zstd-libs-1.6.0-r1.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
         }
       ],
       "rust": {
@@ -423,133 +148,12 @@
       "platform": "linux/arm64",
       "packages": [
         {
-          "name": "acl-libs",
-          "version": "2.3.2-r1",
-          "license": "LGPL-2.1-or-later AND GPL-2.0-or-later",
-          "sha256": "5bfce1fc46a3625268a7a60c10b5680aa846534d98856a108e692824a1f1b710",
-          "size": 15295,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/acl-libs-2.3.2-r1.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "cmake",
-          "version": "4.2.3-r0",
-          "license": "BSD-3-Clause",
-          "sha256": "fbc19c4efe1a12dbcdb646952e9dc1ee2f8bf68feb6ed17fdf320f34bba252ef",
-          "size": 21210484,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/cmake-4.2.3-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "gdbm",
-          "version": "1.26-r0",
-          "license": "GPL-3.0-or-later",
-          "sha256": "bad50eb26533e2f58e014fbcd3c1744f2fdb79954af6e3c188ccd059251c7790",
-          "size": 33830,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/gdbm-1.26-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Python gdbm runtime closure"
-        },
-        {
-          "name": "libarchive",
-          "version": "3.8.11-r0",
-          "license": "BSD-2-Clause AND BSD-3-Clause AND Public-Domain",
-          "sha256": "53055311fb396780b3bfd08475367ce52088825bb0db6c7e3ded8465316a6d28",
-          "size": 330152,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libarchive-3.8.11-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "libbz2",
-          "version": "1.0.8-r6",
-          "license": "bzip2-1.0.6",
-          "sha256": "28cb76bb6d11d2a55c3061b5fcb2ab84996412a248b2c9fe52bb710d0a2a84e7",
-          "size": 34259,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libbz2-1.0.8-r6.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libcrypto3",
-          "version": "3.5.10-r0",
-          "license": "Apache-2.0",
-          "sha256": "98038bb712e8e3e9c89e892760c509c4ae2f48a8052d5a5d10973b69c0379ee2",
-          "size": 2288433,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libcrypto3-3.5.10-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libexpat",
-          "version": "2.11.0-r0",
-          "license": "MIT",
-          "sha256": "cf19455af9c5c9dcd3915294d299f743553855519431bba38577b8c4a23c4373",
-          "size": 65810,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libexpat-2.11.0-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libffi",
-          "version": "3.8.2-r0",
-          "license": "MIT",
-          "sha256": "231d78957b26072bee17deab6cfc26c6ad3336ab52435f479ad63a2af1e6d1d4",
-          "size": 19086,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libffi-3.8.2-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
           "name": "libgcc",
           "version": "15.2.0-r5",
           "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
           "sha256": "369aaa6e9d099a737bad6dd3e6c2fe7bb1547ca26d22b94ee0411228f709b403",
           "size": 66323,
           "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libgcc-15.2.0-r5.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libncursesw",
-          "version": "6.6_p20260516-r0",
-          "license": "X11",
-          "sha256": "51a7aa4b3ec40b144d0801c0544e0a9f62e2a41d04b6067bb5e95786040741c6",
-          "size": 161906,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libncursesw-6.6_p20260516-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libpanelw",
-          "version": "6.6_p20260516-r0",
-          "license": "X11",
-          "sha256": "a6912c654c821db4f8a801321709205bd482b0e515b862f2d02045e21b73d97d",
-          "size": 5903,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libpanelw-6.6_p20260516-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "libssl3",
-          "version": "3.5.10-r0",
-          "license": "Apache-2.0",
-          "sha256": "48f49e5943321632c10d331fe6b27e4e5340df1573f5ee3a42fbe37b63311dc4",
-          "size": 374376,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libssl3-3.5.10-r0.apk",
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "builder image"
@@ -566,17 +170,6 @@
           "purpose": "builder image"
         },
         {
-          "name": "libuv",
-          "version": "1.52.1-r0",
-          "license": "MIT",
-          "sha256": "64e29a6c58f8375bc9cf83d57e0913e6743746cfc60851b1cb12cd572f5924f3",
-          "size": 96457,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libuv-1.52.1-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
           "name": "linux-headers",
           "version": "7.0.0-r1",
           "license": "GPL-2.0-only",
@@ -586,17 +179,6 @@
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "builder image"
-        },
-        {
-          "name": "lz4-libs",
-          "version": "1.10.0-r1",
-          "license": "BSD-2-Clause AND GPL-2.0-or-later",
-          "sha256": "af6cbe553adda941e04ac40cf0123455b714d65392472389113e7d6dcebbd8d8",
-          "size": 82505,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/lz4-libs-1.10.0-r1.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
         },
         {
           "name": "make",
@@ -610,122 +192,12 @@
           "purpose": "builder image"
         },
         {
-          "name": "mpdecimal",
-          "version": "4.0.1-r0",
-          "license": "BSD-2-Clause",
-          "sha256": "358959600f99f58deee30ca9089c7f6f0f1bd73cc0021e321a7dbf6f735935c6",
-          "size": 81031,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/mpdecimal-4.0.1-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "musl",
-          "version": "1.2.6-r3",
-          "license": "MIT",
-          "sha256": "2e17864102278d9049c3a56f1bceed9e8cf287065617e579325123443daed8a5",
-          "size": 417730,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/musl-1.2.6-r3.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "ncurses-terminfo-base",
-          "version": "6.6_p20260516-r0",
-          "license": "X11",
-          "sha256": "e0c546b9461bdce206a90bc720cb69aa4628b5a5b8d908c3e5084e00f28f6a9d",
-          "size": 22150,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/ncurses-terminfo-base-6.6_p20260516-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
           "name": "patch",
           "version": "2.8.1-r0",
           "license": "GPL-3.0-or-later",
           "sha256": "87a3de430e522c432e4f09b2788a68d3240972d28a9484077724bf5950568a27",
           "size": 70822,
           "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/patch-2.8.1-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "pyc",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "5c47c16789e3616d20dccca602780c8a46040cb1e8baa9482360022576460f0d",
-          "size": 1249,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/pyc-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "python3",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "5b3b31cb75a51d0b4956d128f3d737be654740590c0262c4fbd6aae2dfb2afb4",
-          "size": 8398950,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/python3-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "python3-pyc",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "80fcdbdacd8e4698481dddb0aa8f94b4bb11be489a0f7f9764cab5c31f0b9015",
-          "size": 1311,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/python3-pyc-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "python3-pycache-pyc0",
-          "version": "3.14.10-r2",
-          "license": "PSF-2.0",
-          "sha256": "6c9c1ec8d5be14c19e333a33a09839fc397a814822868661e886eaa5d94398de",
-          "size": 4641854,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/python3-pycache-pyc0-3.14.10-r2.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "readline",
-          "version": "8.3.3-r1",
-          "license": "GPL-3.0-or-later",
-          "sha256": "9f0ae0923c02b0d6aba62e9173542b65396ba3f0efefcbf087ea32f1120e7b34",
-          "size": 129706,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/readline-8.3.3-r1.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "rhash-libs",
-          "version": "1.4.6-r0",
-          "license": "0BSD",
-          "sha256": "7e48c2bbea516c1b97887e6d9cb50e772de9e61e0aa31c4e042cc34df07a3016",
-          "size": 136934,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/rhash-libs-1.4.6-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
-        },
-        {
-          "name": "sqlite-libs",
-          "version": "3.53.4-r0",
-          "license": "blessing",
-          "sha256": "b39d8d73c1208838a436f2d481ba605b52a095f8d6ff781556eafc81cd1a13e9",
-          "size": 852532,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/sqlite-libs-3.53.4-r0.apk",
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "builder image"
@@ -751,28 +223,6 @@
           "role": "build-source",
           "target": "aarch64-unknown-linux-musl",
           "purpose": "builder image"
-        },
-        {
-          "name": "zlib",
-          "version": "1.4-r0",
-          "license": "Zlib",
-          "sha256": "d3e30d012a3445222b0b4a28f1d4d97ce67387f8b48561921111696da174f0de",
-          "size": 55056,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/zlib-1.4-r0.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "builder image"
-        },
-        {
-          "name": "zstd-libs",
-          "version": "1.6.0-r1",
-          "license": "BSD-3-Clause OR GPL-2.0-or-later",
-          "sha256": "923a9b5fffbc8272ce65b67fa7f768a9e3ea55c395b36030dc11635f29645eae",
-          "size": 337611,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/zstd-libs-1.6.0-r1.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Alpine CMake bootstrap and runtime closure"
         }
       ],
       "rust": {

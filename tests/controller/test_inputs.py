@@ -63,7 +63,7 @@ class LockTests(unittest.TestCase):
         document = json.loads(BOOTSTRAP_LOCK.read_text())
         lock = load_bootstrap(BOOTSTRAP_LOCK)
         alpine = document["alpine"]
-        self.assertEqual(lock.image_index_digest, alpine["image_index_digest"])
+        self.assertEqual(lock.builder_base, f'{alpine["image"]}@{alpine["image_index_digest"]}')
         self.assertEqual(bootstrap_inputs(lock, "unknown-target"), [])
         for triple in (X86, ARM):
             with self.subTest(triple=triple):
@@ -94,6 +94,8 @@ class LockTests(unittest.TestCase):
         cases = (
             (("alpine",), None, "expected 'alpine' object"),
             (("alpine", "release"), "", "alpine.release must be a nonempty string"),
+            (("alpine", "image"), "alpine:latest", "must name the fleet or upstream Alpine repository"),
+            (("alpine", "image"), None, "alpine.image must be a nonempty string"),
             (("alpine", "image_manifest_reference"), 9, "image_manifest_reference must be a nonempty string"),
             (("alpine", "image_index_digest"), SHA_A, "image_index_digest must be a sha256 index digest"),
             (("alpine", "image_index_digest"), "sha256:bad", "image_index_digest must be a sha256 index digest"),

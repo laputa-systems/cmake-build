@@ -55,7 +55,7 @@ def load_sources(path: Path) -> list[Input]:
 
 @dataclass(frozen=True)
 class BootstrapLock:
-    image_index_digest: str
+    builder_base: str
     reference_image: str
     targets: dict[str, tuple[Input, ...]]
 
@@ -118,9 +118,11 @@ def load_bootstrap(path: Path) -> BootstrapLock:
     alpine = document.get("alpine")
     if not isinstance(alpine, dict):
         raise InputError(f"{path}: expected 'alpine' object")
-    for field in ("release", "image_index_digest", "image_manifest_reference"):
+    for field in ("image", "release", "image_index_digest", "image_manifest_reference"):
         if not isinstance(alpine.get(field), str) or not alpine[field]:
             raise InputError(f"{path}: alpine.{field} must be a nonempty string")
+    if alpine["image"] not in {"alpine", "oci.17166969.xyz/fleet/alpine"}:
+        raise InputError(f"{path}: alpine.image must name the fleet or upstream Alpine repository")
     release = re.fullmatch(r"([0-9]+\.[0-9]+)\.[0-9]+", alpine["release"])
     if release is None:
         raise InputError(f"{path}: alpine.release must be a stable patch release")
@@ -171,7 +173,7 @@ def load_bootstrap(path: Path) -> BootstrapLock:
                 inputs.append(_bootstrap_input(entry, f"{path}:{triple}.rust.components", index))
         target_inputs[triple] = tuple(inputs)
     return BootstrapLock(
-        image_index_digest=alpine["image_index_digest"],
+        builder_base=f'{alpine["image"]}@{alpine["image_index_digest"]}',
         reference_image=reference_image,
         targets=target_inputs,
     )
