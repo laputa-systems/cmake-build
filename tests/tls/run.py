@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from buildsys import rust, sandbox, tls
-from buildsys.inputs import Cache, load_bootstrap, load_sources, safe_extract
+from buildsys.inputs import Cache, load_bootstrap, load_sources
 from buildsys.targets import native_target
 
 
@@ -29,9 +29,7 @@ def inside() -> None:
                               work / "build" / target.triple, scratch, ROOT / "tests/tls/client.c")
     with tempfile.TemporaryDirectory(prefix="tls-tests-", dir=scratch) as temporary:
         directory = Path(temporary)
-        package = safe_extract(cache.require(sources[f"openssl-test-{target.machine}"]), directory / "openssl")
-        env = {**os.environ, "TLS_CLIENT": str(client), "TLS_FIXTURE_DIR": str(directory / "certs"),
-               "PATH": f"{package / 'usr/bin'}{os.pathsep}{os.environ.get('PATH', '')}"}
+        env = {**os.environ, "TLS_CLIENT": str(client), "TLS_FIXTURE_DIR": str(directory / "certs")}
         print(rust._run([sys.executable, str(ROOT / "tests/tls/cases.py")], cwd=ROOT, env=env), end="")
 
 
