@@ -271,7 +271,7 @@ class ReferenceImageTests(unittest.TestCase):
 
     def test_pull_builder_base_uses_locked_image_and_checks_docker_inspection(self) -> None:
         lock = load_bootstrap(build.BOOTSTRAP_LOCK)
-        reference = f'alpine@{lock.image_index_digest}'
+        reference = lock.builder_base
         successful = subprocess.CompletedProcess([], 0, '', '')
         inspect_failed = subprocess.CompletedProcess([], 17, '', 'image unavailable\n')
         with (
@@ -289,7 +289,7 @@ class ReferenceImageTests(unittest.TestCase):
         lock = load_bootstrap(build.BOOTSTRAP_LOCK)
         failed = subprocess.CompletedProcess([], 12, '', 'pull unavailable\n')
         for command, reference in (
-            (sandbox.pull_image, f'alpine@{lock.image_index_digest}'),
+            (sandbox.pull_image, lock.builder_base),
             (sandbox.pull_reference, lock.reference_image),
         ):
             with (
@@ -393,7 +393,7 @@ class BuilderImageContextTests(unittest.TestCase):
         lock = load_bootstrap(build.BOOTSTRAP_LOCK)
         self.assertEqual(
             build.DOCKERFILE.read_text().splitlines()[0],
-            f'FROM {sandbox.image_reference(lock)}',
+            f'FROM {lock.builder_base} AS base',
         )
         for machine in (X86, ARM):
             with self.subTest(target=machine.triple), workspace() as directory:
@@ -449,7 +449,7 @@ class BuilderImageContextTests(unittest.TestCase):
             fingerprint = sandbox.image_fingerprint(lock, X86, dockerfile)
             inputs = lock.targets[X86.triple]
             material = {
-                'base': lock.image_index_digest,
+                'base': lock.builder_base,
                 'platform': X86.docker_platform,
                 'dockerfile': hashlib.sha256(dockerfile.read_bytes()).hexdigest(),
                 'packages': sorted((item.name, item.version, item.sha256) for item in inputs if item.target == X86.triple),
@@ -457,7 +457,7 @@ class BuilderImageContextTests(unittest.TestCase):
             canonical = json.dumps(material, sort_keys=True, separators=(',', ':')).encode()
             self.assertEqual(fingerprint, hashlib.sha256(canonical).hexdigest())
             self.assertNotEqual(sandbox.image_fingerprint(lock, ARM, dockerfile), fingerprint)
-            changed_base = replace(lock, image_index_digest=f'sha256:{"a" * 64}')
+            changed_base = replace(lock, builder_base=f'alpine@sha256:{"a" * 64}')
             self.assertNotEqual(sandbox.image_fingerprint(changed_base, X86, dockerfile), fingerprint)
             entries = lock.targets[X86.triple]
             for role, should_change in ((X86.triple, True), ('all', False)):

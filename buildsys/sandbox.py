@@ -82,18 +82,14 @@ def _checked(result: subprocess.CompletedProcess[str], what: str) -> subprocess.
     return result
 
 
-def image_reference(lock: BootstrapLock) -> str:
-    return f"alpine@{lock.image_index_digest}"
-
-
 def pull_image(lock: BootstrapLock, platform: str) -> None:
     _checked(
-        _docker("pull", "--platform", platform, image_reference(lock)),
-        f"pull {image_reference(lock)}",
+        _docker("pull", "--platform", platform, lock.builder_base),
+        f"pull {lock.builder_base}",
     )
     _checked(
-        _docker("image", "inspect", "--format", "{{.Id}}", image_reference(lock)),
-        f"inspect {image_reference(lock)}",
+        _docker("image", "inspect", "--format", "{{.Id}}", lock.builder_base),
+        f"inspect {lock.builder_base}",
     )
 
 
@@ -130,7 +126,7 @@ def image_fingerprint(lock: BootstrapLock, target: Target, dockerfile: Path) -> 
         if not item.name.startswith("rust")
     )
     material = {
-        "base": lock.image_index_digest,
+        "base": lock.builder_base,
         "platform": target.docker_platform,
         "dockerfile": digest_file(dockerfile)[0],
         "packages": packages,

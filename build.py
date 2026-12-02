@@ -217,7 +217,7 @@ def fetch(args: argparse.Namespace) -> int:
         sandbox.pull_reference(bootstrap, description.docker_platform)
     except SandboxError as error:
         _fail(str(error))
-    print(f"builder base {sandbox.image_reference(bootstrap)} for {description.docker_platform}")
+    print(f"builder base {bootstrap.builder_base} for {description.docker_platform}")
     print(f"reference base {bootstrap.reference_image} for {description.docker_platform}")
     if _NATIVE is None:
         _fail("Rust vendoring requires a supported native machine")
@@ -455,12 +455,6 @@ def _configure_inside(description) -> int:
     cmake = selected["cmake-source"]
     samurai = selected["samurai-source"]
     ninja = selected["ninja-source"]
-    packages = [item for item in bootstrap_inputs(lock, description.triple) if item.name == "cmake"]
-    if len(packages) != 1:
-        _fail(f"{description.triple}: lock must contain exactly one bootstrap CMake package")
-    version = re.fullmatch(r"(.+)-r[0-9]+", packages[0].version)
-    if version is None:
-        _fail(f"{description.triple}: invalid bootstrap CMake package version {packages[0].version!r}")
     phases = PhaseCache(_target_root(description) / "phases")
     prepared = phases.directory("prepare")
     record = json.loads((prepared / "phase.json").read_text())
@@ -471,6 +465,7 @@ def _configure_inside(description) -> int:
         "cmake": cmake.sha256,
         "samurai": samurai.sha256,
         "ninja": ninja.sha256,
+        "bootstrap_version": identity(lock.bootstrap_cmake_version.encode()),
         "image": sandbox.image_fingerprint(lock, description, DOCKERFILE),
         "controller": _controller_digest(),
     }
@@ -478,7 +473,7 @@ def _configure_inside(description) -> int:
     def action(directory: Path) -> None:
         bootstrap.build(cmake_archive=cache.require(cmake), samurai_archive=cache.require(samurai),
                         ninja_archive=cache.require(ninja), directory=directory, tc=tc,
-                        sysroot=prepared / "sysroot", target=description, bootstrap_version=version.group(1))
+                        sysroot=prepared / "sysroot", target=description, bootstrap_version=lock.bootstrap_cmake_version)
 
     built = phases.run("bootstrap", inputs, action)
     bootstrap_record = json.loads((built.directory / "phase.json").read_text())
