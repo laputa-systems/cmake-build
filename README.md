@@ -30,3 +30,4 @@ embedded metadata.
 
 See [building](docs/building.md), [development environment](docs/DEVELOPMENT.md), [build measurements](docs/build-system.md), [executable performance](docs/performance.md), [dependencies](docs/dependencies.md),
 [qualification](docs/qualification.md), [CI and prereleases](docs/ci-and-releases.md), and [Laputa integration](docs/laputa-integration.md).
+The Expat integration investigation is recorded in [the candidate qualification recipe](docs/expat-cmake-candidate.md).

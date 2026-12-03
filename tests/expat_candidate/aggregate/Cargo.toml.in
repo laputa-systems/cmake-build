@@ -1,0 +1,13 @@
+[package]
+name = "fnd9-rust-aggregate"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+expat-capi = { path = ${EXPAT_CAPI_PATH} }
+rustls-ffi = { path = ${RUSTLS_SOURCE_PATH}, default-features = false, features = ["graviola"] }
