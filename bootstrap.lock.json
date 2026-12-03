@@ -348,9 +348,9 @@
           {
             "name": "cargo",
             "version": "1.100.0-nightly",
-            "url": "https://static.rust-lang.org/dist/2026-09-15/cargo-nightly-aarch64-apple-darwin.tar.xz",
-            "sha256": "e3eec6793e18cbf48369008aa87778799af14ac7afa43f30e2f07ecd8f41f9b6",
-            "size": 8943220,
+            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:61bfd49efa3e13364c27c47fb40de3a2b9b167f1a0d3281ac6ea3679cffbc9f0",
+            "sha256": "61bfd49efa3e13364c27c47fb40de3a2b9b167f1a0d3281ac6ea3679cffbc9f0",
+            "size": 9859856,
             "role": "build-source",
             "target": "all"
           },
