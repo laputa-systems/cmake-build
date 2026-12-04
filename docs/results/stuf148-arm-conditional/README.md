@@ -11,8 +11,8 @@ The relocated basic suite and all 11 local network cases passed independently.
 The conditional full run verified the 235 tracked source inputs in the saved
 manifest, then passed fmt (21 tests), zstd, libjpeg-turbo and LLVM/Clang
 configuration. Its upstream suite was running when the campaign was stopped;
-it has no completion result. Full upstream, parity and full qualification remain
-open. The local network checks used the prior locked reference image
+it has no completion result. Upstream and parity later passed in a separate
+resume run (below); the full locked-package qualification remains open. The local network checks used the prior locked reference image
 `cmake-build-reference:1b83577-arm64` (Python 3.14.10/OpenSSL 3.5.10), so
 qualification against the repaired packaged Python reference remains open too.
 
@@ -36,3 +36,31 @@ The conditional full x86 suite against the verified source-matched Python
 overlay passed at evidence commit `a9baae716a`; the fully packaged locked
 Python producer remains required for the final locked-image gate. Neither
 conditional result authorizes production promotion.
+
+## Upstream and parity resume, 2026-12-04
+
+`resume-upstream-parity.py` reran only the unchanged `qualify.upstream` and
+`qualify.parity` functions against the same candidate. It verified the 235
+tracked source inputs and the candidate identity first, extracted a
+digest-checked copy of the archive and did not activate a generation. The
+controller `stuf148-cmake-arm-resume` used the parked builder image
+`cmake-build-builder:1d05cfbb8083f5dd` on the m1-max ctrs VM, with one CPU and
+512 MiB. `docker-wrapper-resume.py` keeps the parked volume mapping and caps
+each child container at four CPUs and 8 GiB without added swap, the bound of
+the full x86 qualification. The controller exited 0 after 2 minutes 42 seconds
+(18:25:12 to 18:27:54 UTC).
+
+- Upstream: the candidate executable SHA-256 was
+  `bed4a4e22a8a3cdefa41f7a9c992e3b1347597bc778b8d8af1ec47dec06c2beb`. It
+  executed 85 tests and 84 passed. `kwsys.testDynamicLoader` failed in both the
+  candidate and the unmodified static-PIE baseline, as on x86.
+- Parity: the candidate and reference graph and archive suites passed. Three of
+  the four compared outputs differ: `ninja build/build.ninja`,
+  `ninja-file-api.json` and `make-file-api.json`. These are a subset of the
+  differences recorded for the parked run; the dependency-order hunk in
+  `ninja-file-api.json` no longer appears.
+
+Neither suite starts the local TLS server, so this result does not depend on
+the builder's Python. The full ARM qualification against the repaired packaged
+Python remains open. The stale `.candidate-*` and `upstream-qualification-*`
+directories left by the operator stop are still in the VM volume.
