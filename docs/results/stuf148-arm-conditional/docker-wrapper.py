@@ -1,6 +1,8 @@
 #!/usr/bin/python3
-import os,sys
+import os
+import sys
 from pathlib import Path
+
 args=sys.argv[1:]
 if args and args[0] in {"create","run"}:
  out=[args[0],"--cpuset-cpus","0","--cpus","1","--memory","2g","--memory-swap","2g"]

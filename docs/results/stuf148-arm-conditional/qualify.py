@@ -1,8 +1,13 @@
-import hashlib,json,os
+import hashlib
+import json
+import os
 from pathlib import Path
-from buildsys import budgets,generations,qualify,sandbox
+
 from buildlib.hashing import sha256_file
-from buildsys.targets import native_target
+
+from buildsys import budgets, generations, qualify, sandbox
+from buildsys.targets import Target, native_target
+
 os.environ["PATH"]="/src/.work/tmp/arm-cli:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 root=Path("/src"); target=native_target(); digest="4224a4dbaaf71d9b0700f72bac1025673cba313e9926e404fd6a3ab4bf622b1b"
 manifest=json.loads((root/".work/tmp/arm-source-manifest.json").read_text())
@@ -16,15 +21,23 @@ if candidate["commit"]!=manifest["commit"] or candidate["sha256"]!=digest or can
 print("verified tracked source and candidate identity",manifest["commit"],digest,flush=True)
 original=sandbox.run_sealed
 suite=(root/"tests/acceptance/network").resolve()
-def run_sealed(image,command,**kwargs):
- mounts=kwargs["mounts"]
+def run_sealed(
+    image: str,
+    command: list[str],
+    *,
+    target: Target,
+    mounts: list[tuple[Path, str]],
+    env: dict[str, str] | None = None,
+    workdir: str = "/src",
+    timeout: int = 3600,
+    read_only: frozenset[str] = frozenset(),
+) -> sandbox.SealedResult:
  if command==["python3","/suite/run.py"] and any(Path(source).resolve()==suite and dest=="/suite" for source,dest in mounts):
   image="cmake-build-reference:1b83577-arm64"
   print("using prior locked Python/OpenSSL image for local TLS server",flush=True)
- env=kwargs.get("env")
- if env and env.get("CMAKE_BUILD_PARALLEL_LEVEL")=="8": kwargs["env"]={**env,"CMAKE_BUILD_PARALLEL_LEVEL":"1"}
- return original(image,command,**kwargs)
-sandbox.run_sealed=run_sealed
+ if env and env.get("CMAKE_BUILD_PARALLEL_LEVEL")=="8": env={**env,"CMAKE_BUILD_PARALLEL_LEVEL":"1"}
+ return original(image,command,target=target,mounts=mounts,env=env,workdir=workdir,timeout=timeout,read_only=read_only)
+sandbox.run_sealed = run_sealed  # ty: ignore[invalid-assignment]
 image="cmake-build-builder:1d05cfbb8083f5dd"; doc=budgets.read(root/"release-budgets.json")
 def run(tree):
  sizes=budgets.check_size(doc,target.triple,tree,tree.parent/"artifact.tar.xz");print("size budgets passed:",sizes,flush=True)

@@ -5,11 +5,17 @@ extracted, digest-verified candidate. It does not run generations.qualify and
 never activates a generation. Child containers are capped by the adapter in
 /src/.work/tmp/arm-cli-resume/docker.
 """
-import hashlib, json, os, shutil, tempfile
+import hashlib
+import json
+import os
+import shutil
+import tempfile
 from pathlib import Path
-from buildsys import package, qualify, sandbox
-from buildsys.inputs import safe_extract, tree_digest
+
 from buildlib.hashing import sha256_file
+
+from buildsys import package, qualify
+from buildsys.inputs import safe_extract, tree_digest
 from buildsys.targets import native_target
 
 os.environ["PATH"] = "/src/.work/tmp/arm-cli-resume:/src/.work/tmp/arm-cli:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

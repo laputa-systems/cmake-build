@@ -1,8 +1,8 @@
 #!/usr/bin/python3
-# STUF-148 evidence adapter: same mapping as docs/results/stuf148-arm-conditional/docker-wrapper.py,
-# with child containers capped at four CPUs and 8 GiB without added swap (the x86 qualification bound).
-import os,sys
+import os
+import sys
 from pathlib import Path
+
 args=sys.argv[1:]
 if args and args[0] in {"create","run"}:
  out=[args[0],"--cpuset-cpus","0-3","--cpus","4","--memory","8g","--memory-swap","8g"]
