@@ -1,7 +1,9 @@
 # CMake for musl
 
-Relocatable CMake 4.4.5 for native x86-64 and aarch64 Linux systems using musl.
-The distribution uses the pinned LLVM/musl toolchain and Rustls with system
+Relocatable CMake 4.4.5 for native x86-64 and aarch64 Linux systems using musl,
+and for Apple Silicon macOS (`aarch64-apple-darwin`, built with the Xcode SDK;
+see [building](docs/building.md)).
+The Linux distribution uses the pinned LLVM/musl toolchain and Rustls with system
 certificate trust. It contains `usr/bin/cmake`, `usr/bin/ctest`, and
 `usr/bin/cpack`, with resources under `usr/share/cmake-4.4/`.
 The earlier published prerelease contains only `cmake`.

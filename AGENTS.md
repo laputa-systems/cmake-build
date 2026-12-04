@@ -12,7 +12,7 @@ pinned LLVM toolchain.
 
 ```sh
 make lint                                   # ruff and ty
-make test                                   # portable controller checks
+make test                                   # portable controller checks and the reproduction git test
 make test-native                            # prepared native audit and TLS checks (after fetch and prepare)
 make coverage                               # branch coverage in the prepared native builder
 make fetch TARGET=x86_64-unknown-linux-musl   # also: build, package, verify (qualify), repro (reproduce), clean
@@ -86,6 +86,8 @@ An unmeasured memory baseline can be established only with its recorded archive.
 - [LLVM reconfiguration CPU profile](docs/profiles/llvm-reconfigure.md)
 - [Initial performance analysis](docs/performance-analysis.md)
 - [Dependency inventory](docs/dependencies.md)
+- [Development environment](docs/DEVELOPMENT.md)
+- [Shared build library adoption](docs/buildlib-adoption.md)
 - [Qualification results](docs/qualification.md)
 - [CI and prereleases](docs/ci-and-releases.md)
 - [Laputa integration](docs/laputa-integration.md)

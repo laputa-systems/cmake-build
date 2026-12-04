@@ -2,7 +2,7 @@
 
 The controller workflow prepares the pinned native x86-64 builder and runs the
 controller suite inside it. The qualification workflow runs on native x86-64
-and aarch64 GitHub runners. Both restore verified source inputs and completed
+and aarch64 Linux GitHub runners and an Apple Silicon macOS runner. Both restore verified source inputs and completed
 qualification build phases from keys derived from the tracked build inputs.
 The controller checks each phase's input fingerprint and output digest before
 reuse. Qualification does not use the developer C/C++ compiler cache.
@@ -17,7 +17,7 @@ extracted archive, runs five benchmark repetitions against a committed memory
 baseline, and uploads the archive with its embedded metadata, detached results,
 and CMake-image memory evidence. The time measurements are informational. Dispatch
 `release.yml` on the default branch at that same commit. It requires a successful
-qualification run containing both native jobs at `github.sha`, verifies the
+qualification run containing all three native jobs at `github.sha`, verifies the
 artifacts and archive-bound memory evidence again, and creates the
 `release-<sha>` tag through the GitHub API when it does not exist. The
 prerelease holds `cmake-<version>-<target>.tar.xz` and

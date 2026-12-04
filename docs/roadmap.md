@@ -194,7 +194,7 @@ Each deliverable is met only when its command passes on the integrated `main`.
   - disabling TLS verification by default;
   - weakening a test or budget to pass.
 - **Non-goals, each with its reason:**
-  - glibc, Windows, and macOS targets: out of contract;
+  - glibc and Windows targets: out of contract. `aarch64-apple-darwin` was added after this campaign; see [building](building.md);
   - `_FORTIFY_SOURCE`: musl lacks it (P8);
   - PGO and BOLT as release prerequisites: optional research only;
   - replacing curl with h12tiny: owner decision O2;
