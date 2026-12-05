@@ -24,7 +24,7 @@ def inside() -> None:
     rust_root = work / "rust" / target.triple
     cache = Cache(work / "cache", offline=True)
     sources = {item.name: item for item in load_sources(ROOT / "sources.lock.json")}
-    archive = rust.build_static(rust_root, prepared, target, scratch / "tls-kache", scratch)
+    archive = rust.build_static(rust_root, prepared, target, scratch / "build-kache", scratch)
     client = tls.build_client(cache, sources["cmake-source"], prepared, archive, target,
                               work / "build" / target.triple, scratch, ROOT / "tests/tls/client.c")
     with tempfile.TemporaryDirectory(prefix="tls-tests-", dir=scratch) as temporary:
@@ -48,7 +48,7 @@ def main() -> None:
     kache = shutil.which("kache", path=f"{os.environ.get('PATH', '')}{os.pathsep}{Path.home() / '.cargo/bin'}")
     if not kache:
         raise RuntimeError("kache is required for Rust builds")
-    shutil.copy2(kache, scratch / "tls-kache")
+    rust.install_wrapper(Path(kache), scratch)
     lock = load_bootstrap(ROOT / "bootstrap.lock.json")
     tag = sandbox.image_tag(lock, target, ROOT / "docker/builder.Dockerfile")
     result = sandbox.run_sealed(tag, ["python3", "tests/tls/run.py", "--in-container"], target=target,
