@@ -82,7 +82,7 @@ def check_host_vendored(root: Path, native: Target, components: list[Input], sou
     tools = root / "phases/tools"
     vendored = root / "phases/vendor"
     names = {item.name: item for item in components}
-    runtimes = ("libgcc", "libstdc++", "aws-lc", "fleet-alpine-runtime")
+    runtimes = ("libgcc", "libstdc++", "fleet-alpine-runtime")
     required = {"rustc", "cargo", "rust-std", "rust-src", "musl", *runtimes}
     if not required <= names.keys() or any(sum(item.name == name for item in components) != 1 for name in required):
         raise TlsError("bootstrap lock lacks or duplicates a Rust or host runtime component")

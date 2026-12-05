@@ -56,8 +56,8 @@ macOS).
 the pinned toolchain (`test_native_audit.py`) and the Rustls dependency gate over the vendored
 Cargo graph (`test_native_tls.py`). For musl targets the host check runs Cargo with the locked musl
 loader. It reads Cargo's shared libraries from the locked Alpine packages and the same fleet Alpine
-layer used by the builder. The layer supplies mbedTLS libcurl and the AWS-LC package supplies Git
-and SSH crypto. Prepare the native target with Docker before running the check:
+layer used by the builder. The layer supplies the Graviola libcurl; Cargo links its Git and SSH
+crypto statically. Prepare the native target with Docker before running the check:
 
 ```sh
 make fetch                                   # vendors the native Rustls graph

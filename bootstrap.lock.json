@@ -23,17 +23,6 @@
       "platform": "linux/amd64",
       "packages": [
         {
-          "name": "aws-lc",
-          "version": "5.0.0-r3",
-          "license": "(Apache-2.0 OR ISC) AND BSD-3-Clause AND MIT AND OpenSSL",
-          "sha256": "f82137ce591faeb7052f93eb5106856b4b41dfcc8046cc2f3da5529bafdd52fb",
-          "size": 1576472,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/x86_64/aws-lc-5.0.0-r3.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Cargo Git and SSH runtime"
-        },
-        {
           "name": "libgcc",
           "version": "15.2.0-r5",
           "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
@@ -132,9 +121,9 @@
           {
             "name": "cargo",
             "version": "1.100.0-nightly",
-            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:fe6137d163b53f9bbc1a75c6c4361c4aca855d300301909ace5566cd1b4720ac",
-            "sha256": "fe6137d163b53f9bbc1a75c6c4361c4aca855d300301909ace5566cd1b4720ac",
-            "size": 10502644,
+            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:afcc5af8cd0e11edba88606b3c74551c45f36ead4f7bd278d0dca084f812e4db",
+            "sha256": "afcc5af8cd0e11edba88606b3c74551c45f36ead4f7bd278d0dca084f812e4db",
+            "size": 11353284,
             "role": "build-source",
             "target": "all"
           },
@@ -167,10 +156,10 @@
           },
           {
             "name": "fleet-alpine-runtime",
-            "version": "3.24.2-be2c6347",
-            "url": "https://oci.17166969.xyz/v2/fleet/alpine/blobs/sha256:ef21917d93e55c03ece559ea55143fb462d907d3f1afe7a74a21987f539b4bf3",
-            "sha256": "ef21917d93e55c03ece559ea55143fb462d907d3f1afe7a74a21987f539b4bf3",
-            "size": 11650099,
+            "version": "3.24.2-f47c67b7",
+            "url": "https://oci.17166969.xyz/v2/fleet/alpine/blobs/sha256:2dc4ba30d7757ee0b35c9225dd381903c41e1ac56030af7b68bae53748c0b616",
+            "sha256": "2dc4ba30d7757ee0b35c9225dd381903c41e1ac56030af7b68bae53748c0b616",
+            "size": 19623826,
             "role": "build-source",
             "target": "all"
           }
@@ -181,17 +170,6 @@
       "architecture": "aarch64",
       "platform": "linux/arm64",
       "packages": [
-        {
-          "name": "aws-lc",
-          "version": "5.0.0-r3",
-          "license": "(Apache-2.0 OR ISC) AND BSD-3-Clause AND MIT AND OpenSSL",
-          "sha256": "85e8626a48a9989b5a76cf4496ee67e689af639d8fecd6654f801e4d991cb878",
-          "size": 1425669,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/aws-lc-5.0.0-r3.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Cargo Git and SSH runtime"
-        },
         {
           "name": "libgcc",
           "version": "15.2.0-r5",
@@ -291,9 +269,9 @@
           {
             "name": "cargo",
             "version": "1.100.0-nightly",
-            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:8d625075fea8a72dc7cd0456eb5bfcfee3266e51db472aa7da03a3e52aec6dfa",
-            "sha256": "8d625075fea8a72dc7cd0456eb5bfcfee3266e51db472aa7da03a3e52aec6dfa",
-            "size": 9535392,
+            "url": "https://oci.17166969.xyz/v2/fleet/cargo/blobs/sha256:de65b6420cdaa1dc6cc1e92b2837aabebccd98edd0312dac07c65be7d9b10dce",
+            "sha256": "de65b6420cdaa1dc6cc1e92b2837aabebccd98edd0312dac07c65be7d9b10dce",
+            "size": 10308544,
             "role": "build-source",
             "target": "all"
           },
@@ -326,10 +304,10 @@
           },
           {
             "name": "fleet-alpine-runtime",
-            "version": "3.24.2-be2c6347",
-            "url": "https://oci.17166969.xyz/v2/fleet/alpine/blobs/sha256:684860d124cca72bcf90f6393e79e448a15c33080133f84c88d76095ea573d97",
-            "sha256": "684860d124cca72bcf90f6393e79e448a15c33080133f84c88d76095ea573d97",
-            "size": 11513833,
+            "version": "3.24.2-f47c67b7",
+            "url": "https://oci.17166969.xyz/v2/fleet/alpine/blobs/sha256:2673a49c6a959909f9aa8c31e514206c62852db1ac8fe8509a71d56baff92056",
+            "sha256": "2673a49c6a959909f9aa8c31e514206c62852db1ac8fe8509a71d56baff92056",
+            "size": 19437635,
             "role": "build-source",
             "target": "all"
           }

@@ -294,7 +294,7 @@ class DependencyTests(unittest.TestCase):
         components = bootstrap_inputs(load_bootstrap(ROOT / "bootstrap.lock.json"), native.triple)
         locked = {item.name: item for item in components}
         source = next(item for item in load_sources(ROOT / "sources.lock.json") if item.name == "rustls-ffi-source")
-        libraries = ("libgcc", "libstdc++", "aws-lc", "fleet-alpine-runtime")
+        libraries = ("libgcc", "libstdc++", "fleet-alpine-runtime")
         names = ("rustc", "cargo", "rust-std", "rust-src", "musl", *libraries)
         required = [locked[name] for name in names]
 
