@@ -4,8 +4,8 @@
   "alpine": {
     "release": "3.24.2",
     "image": "oci.17166969.xyz/fleet/alpine",
-    "image_index_digest": "sha256:18e8d8bac0133eb0e38c6c29bf0ec278fab454b3af55de7326ef5b7afbddb793",
-    "image_manifest_reference": "laputa-systems/stuff@be2c6347b1b73401c45369cd6f2bb9b20c673c35",
+    "image_index_digest": "sha256:2d75a80170d9754876d0afe00242df944d95f78d69098c39b1651fcb5aa789c4",
+    "image_manifest_reference": "laputa-systems/stuff@f47c67b740871ecbd3cf981115a97f045ddbda67",
     "repositories": {
       "x86_64-unknown-linux-musl": [
         "https://dl-cdn.alpinelinux.org/alpine/v3.24/main",
