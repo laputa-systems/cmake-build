@@ -87,7 +87,7 @@ Each decision gives its reason and, where one exists, the condition that would r
 
     The pattern is python-build's `backend/rtls-graviola.patch`. The platform verifier must receive the same Graviola provider.
   - **Graviola floor.** Graviola has no C, only Rust and asm, so no C compiler touches the TLS stack. Its crypto entry asserts CPU support (`graviola/src/low/x86_64/cpu.rs:228`): x86_64 needs adx, aes, avx, avx2, bmi1, bmi2, and pclmulqdq (Broadwell, 2014 and later); aarch64 needs aes, sha2, pmull, and neon.
-    - The product keeps the P8 generic CPU baseline, so `cmake` runs everywhere and HTTPS alone carries this floor.
+    - The product builds for the P8 fleet CPU floor, which meets this requirement on both architectures.
     - Under `panic_unwind`, rustls-ffi's panic boundary turns that assert into an error result, so curl reports a TLS failure and `cmake` does not abort. The unsupported-CPU path is on **Needs environment**. Add no test-only seam to fake it.
   - **Dependency gate.** `cargo tree -e normal --target <triple>` for the patched librustls must contain `graviola` and none of `ring`, `aws-lc-rs`, `aws-lc-sys`, `openssl`, `openssl-sys`, or `native-tls`. This runs in `controller-test` and in `qualify`.
   - **Rust toolchain.** Pin `nightly-2026-09-15` with the component sha256s from python-build `backend/linux-bootstrap-x86_64.json` and `linux-bootstrap.lock.json` (aarch64). Build with `-Zbuild-std=std,panic_unwind -Zbuild-std-features=panic-unwind,backtrace,llvm-libunwind`, linking the toolchain's `lib/libunwind.a`. python-build `backend/build-no-openssl.py:914-960` found that the prebuilt musl `libstd` carries GCC-compiled compiler-rt and libunwind objects.
@@ -110,7 +110,7 @@ Each decision gives its reason and, where one exists, the condition that would r
   - static PIE (`-static-pie`);
   - `-fstack-protector-strong -fstack-clash-protection`;
   - `-Wl,-z,relro,-z,now,-z,noexecstack`;
-  - no `-march`. The CPU baseline is generic `x86-64` and `armv8-a`, because CMake is a build tool and must run on every host Laputa supports.
+  - the fleet CPU floor: `-march=x86-64-v3 -madx -maes -mpclmul` and `-march=armv8-a+crypto` for C and C++, with `-C target-cpu=x86-64-v3 -C target-feature=+adx,+aes,+pclmulqdq` and `-C target-feature=+aes,+sha2` for the Rust TLS library (macOS arm64: `apple-m1`). `buildsys/targets.py` holds these flags.
 
   No `_FORTIFY_SOURCE`: musl has no fortify without fortify-headers, which is a recorded non-goal. Phase E compares static PIE against musl-dynamic. It switches to musl-dynamic only if static PIE fails an acceptance item or costs more than 10% startup latency.
 - **P9 Reference CMake.**

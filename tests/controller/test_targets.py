@@ -15,9 +15,14 @@ SUPPORTED = f"(supported: {[DARWIN, ARM, X86]})"
 class TargetContractTests(unittest.TestCase):
     def test_linux_targets_preserve_architecture_and_cpu_baseline(self) -> None:
         cases = (
-            (X86, ("x86_64", "x86_64", "linux/amd64", "/lib/ld-musl-x86_64.so.1", 62, "x86-64")),
-            (ARM, ("aarch64", "aarch64", "linux/arm64", "/lib/ld-musl-aarch64.so.1", 183, "armv8-a")),
+            (X86, ("x86_64", "x86_64", "linux/amd64", "/lib/ld-musl-x86_64.so.1", 62, "x86-64-v3")),
+            (ARM, ("aarch64", "aarch64", "linux/arm64", "/lib/ld-musl-aarch64.so.1", 183, "armv8-a+crypto")),
         )
+        floors = {
+            X86: (("-march=x86-64-v3", "-madx", "-maes", "-mpclmul"),
+                  ("-C", "target-cpu=x86-64-v3", "-C", "target-feature=+adx,+aes,+pclmulqdq")),
+            ARM: (("-march=armv8-a+crypto",), ("-C", "target-feature=+aes,+sha2")),
+        }
         for triple, fields in cases:
             with self.subTest(triple=triple):
                 description = targets.target(triple)
@@ -36,6 +41,7 @@ class TargetContractTests(unittest.TestCase):
                     ),
                     fields,
                 )
+                self.assertEqual((description.cpu_cflags, description.cpu_rustflags), floors[triple])
 
     def test_darwin_target_describes_apple_silicon_macho(self) -> None:
         description = targets.target(DARWIN)
@@ -44,7 +50,8 @@ class TargetContractTests(unittest.TestCase):
         self.assertEqual(description.family, "macos")
         self.assertEqual(description.executable_format, "mach-o")
         self.assertEqual(description.cpu_baseline, "apple-m1")
-        self.assertEqual(description.cpu_baseline_cflag, "-mcpu=apple-m1")
+        self.assertEqual(description.cpu_cflags, ("-mcpu=apple-m1",))
+        self.assertEqual(description.cpu_rustflags, ("-C", "target-cpu=apple-m1"))
         self.assertEqual(description.deployment_target, "27.0")
         self.assertTrue(description.is_macos)
         for field, empty in (("alpine_arch", ""), ("docker_platform", ""),

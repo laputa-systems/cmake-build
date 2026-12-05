@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shlex
 import shutil
 import sys
 import tarfile
@@ -196,7 +197,7 @@ def environment(toolchain: Path) -> dict[str, str]:
 
 def _toolchain_file(toolchain: Path, sdk_root: dict[str, str], target: Target) -> str:
     binaries = Path(toolchain) / "bin"
-    compile_flags = f"{target.cpu_baseline_cflag} -fstack-protector-strong"
+    compile_flags = shlex.join([*target.cpu_cflags, "-fstack-protector-strong"])
     return (
         f'set(CMAKE_C_COMPILER "{binaries / "clang"}")\n'
         f'set(CMAKE_CXX_COMPILER "{binaries / "clang++"}")\n'
@@ -353,7 +354,7 @@ def build_rustls(
             "CARGO_TARGET_DIR": str(directory / "target"),
             "RUSTC": str(tools / "bin" / "rustc"),
             "RUSTC_WRAPPER": "",
-            "RUSTFLAGS": f"--remap-path-prefix={rust_root}=/rust",
+            "RUSTFLAGS": " ".join([f"--remap-path-prefix={rust_root}=/rust", *target.cpu_rustflags]),
             "MACOSX_DEPLOYMENT_TARGET": target.deployment_target,
             "SDKROOT": sdk_root["path"],
             "PATH": f"{tools / 'bin'}{os.pathsep}{binaries}{os.pathsep}{os.environ.get('PATH', '')}",

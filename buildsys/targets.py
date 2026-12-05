@@ -10,9 +10,21 @@ from buildlib import targets as shared
 from buildlib.targets import MACOS, UnsupportedTargetError
 
 CPU_BASELINES: Mapping[str, str] = MappingProxyType({
-    "x86_64-unknown-linux-musl": "x86-64",
-    "aarch64-unknown-linux-musl": "armv8-a",
+    "x86_64-unknown-linux-musl": "x86-64-v3",
+    "aarch64-unknown-linux-musl": "armv8-a+crypto",
     "aarch64-apple-darwin": "apple-m1",
+})
+
+# The fleet CPU floor: the compiler and rustc flags every target is built with.
+CPU_CFLAGS: Mapping[str, tuple[str, ...]] = MappingProxyType({
+    "x86_64-unknown-linux-musl": ("-march=x86-64-v3", "-madx", "-maes", "-mpclmul"),
+    "aarch64-unknown-linux-musl": ("-march=armv8-a+crypto",),
+    "aarch64-apple-darwin": ("-mcpu=apple-m1",),
+})
+CPU_RUSTFLAGS: Mapping[str, tuple[str, ...]] = MappingProxyType({
+    "x86_64-unknown-linux-musl": ("-C", "target-cpu=x86-64-v3", "-C", "target-feature=+adx,+aes,+pclmulqdq"),
+    "aarch64-unknown-linux-musl": ("-C", "target-feature=+aes,+sha2"),
+    "aarch64-apple-darwin": ("-C", "target-cpu=apple-m1"),
 })
 
 LINUX_TRIPLES = ("x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl")
@@ -30,8 +42,9 @@ class Target:
     docker_platform: str
     musl_loader: str
     elf_machine: int
+    cpu_cflags: tuple[str, ...]
+    cpu_rustflags: tuple[str, ...]
     deployment_target: str = ""
-    cpu_baseline_cflag: str = ""
 
     @property
     def is_macos(self) -> bool:
@@ -49,6 +62,8 @@ def _adopt(item: shared.Target) -> Target:
         family=item.family,
         executable_format=item.executable_format,
         cpu_baseline=baseline,
+        cpu_cflags=CPU_CFLAGS[item.triple],
+        cpu_rustflags=CPU_RUSTFLAGS[item.triple],
         alpine_arch=item.alpine_arch,
         docker_platform=item.docker_platform,
         musl_loader=item.musl_loader,
@@ -63,12 +78,13 @@ def _darwin() -> Target:
         family=MACOS,
         executable_format="mach-o",
         cpu_baseline=CPU_BASELINES[DARWIN_TRIPLE],
+        cpu_cflags=CPU_CFLAGS[DARWIN_TRIPLE],
+        cpu_rustflags=CPU_RUSTFLAGS[DARWIN_TRIPLE],
         alpine_arch="",
         docker_platform="",
         musl_loader="",
         elf_machine=0,
         deployment_target="27.0",
-        cpu_baseline_cflag="-mcpu=apple-m1",
     )
 
 

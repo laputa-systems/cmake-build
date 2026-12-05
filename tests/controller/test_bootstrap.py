@@ -61,7 +61,7 @@ class BootstrapTests(unittest.TestCase):
             ninja_build = directory / "ninja-build"
             toolchain = directory / "toolchain.cmake"
             flags = [
-                "--target=aarch64-unknown-linux-musl", f"--sysroot={sysroot}", "-fuse-ld=lld",
+                "--target=aarch64-unknown-linux-musl", f"--sysroot={sysroot}", "-march=armv8-a+crypto", "-fuse-ld=lld",
                 "--rtlib=compiler-rt", "--unwindlib=libunwind",
             ]
             env = {
