@@ -379,7 +379,7 @@ class RustStaticBuildTests(unittest.TestCase):
                     "RUSTC_WRAPPER": str(kache), "RUSTC": str(tools / "bin/rustc"), "LIBRARY_PATH": str(host_libs),
                     "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER": str(tc / "bin/clang"),
                     "RUSTFLAGS": (
-                        "--remap-path-prefix=/proc/self/cwd=/workspace "
+                        "--remap-path-prefix=/proc/self/cwd=/workspace -C target-feature=+aes,+sha2 "
                         f"-C link-arg=--sysroot={sysroot} -C link-arg=-fuse-ld=lld -L native={tc / 'lib'}"
                     ),
                 }

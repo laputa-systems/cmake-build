@@ -130,6 +130,7 @@ def flags(target: Target, sysroot: Path) -> list[str]:
     return [
         f"--target={target.triple}",
         f"--sysroot={Path(sysroot)}",
+        *target.cpu_cflags,
         "-fuse-ld=lld",
         "--rtlib=compiler-rt",
         "--unwindlib=libunwind",

@@ -187,7 +187,7 @@ class DependencyTests(unittest.TestCase):
 
                 flags = [
                     f"--target={description.triple}", f"--sysroot={sysroot}",
-                    "-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libunwind",
+                    "-march=x86-64-v3", "-madx", "-maes", "-mpclmul", "-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libunwind",
                 ]
                 build = qualification / "build"
                 self.assertEqual([(command, cwd) for command, cwd, _ in build_commands], [

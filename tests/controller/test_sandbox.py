@@ -620,11 +620,12 @@ class ToolchainTests(unittest.TestCase):
             self.assertFalse(staging.exists())
 
     def test_musl_flags_and_tool_environment_use_the_requested_target(self) -> None:
-        for description in (X86, ARM):
+        floors = {X86: ["-march=x86-64-v3", "-madx", "-maes", "-mpclmul"], ARM: ["-march=armv8-a+crypto"]}
+        for description, floor in floors.items():
             with self.subTest(target=description.triple), workspace() as directory:
                 toolchain = directory / "fixture toolchain"
                 sysroot = directory / "fixture sysroot"
-                flags = [f"--target={description.triple}", f"--sysroot={sysroot}",
+                flags = [f"--target={description.triple}", f"--sysroot={sysroot}", *floor,
                          "-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libunwind"]
                 self.assertEqual(compiler.flags(description, sysroot), flags)
                 self.assertEqual(compiler.cxx_flags(description, sysroot), [*flags, "-stdlib=libc++"])

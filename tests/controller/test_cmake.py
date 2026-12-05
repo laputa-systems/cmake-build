@@ -224,7 +224,7 @@ class CMakeBuildTests(unittest.TestCase):
             ])
             if mode is cmake.BuildMode.DEVELOPMENT:
                 compile_flags = [
-                    f"--target={description.triple}", f"--sysroot={prepared / 'sysroot'}",
+                    f"--target={description.triple}", f"--sysroot={prepared / 'sysroot'}", "-march=armv8-a+crypto",
                 ]
                 hardening_flags = ["-fstack-protector-strong", "-fstack-clash-protection"]
                 link_flags = ["-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libunwind"]
