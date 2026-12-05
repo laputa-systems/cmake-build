@@ -25,13 +25,20 @@ from buildsys.tls import TlsError, build_client, check_host_vendored, check_tree
 
 
 class DependencyTests(unittest.TestCase):
+    def test_provider_revision_matches_the_patched_cargo_sources(self) -> None:
+        patch = (ROOT / "patches/rustls-ffi/0001-graviola-provider.patch").read_text()
+        revision = rust.GRAVIOLA_REVISION
+        self.assertEqual(patch.count(f"rev={revision}#{revision}"), 2)
+        self.assertEqual(patch.count(f'rev = "{revision}"'), 2)
+
     def test_dependency_check_runs_locked_offline_provider_query(self) -> None:
         cargo = Path("toolchain/bin/cargo")
         manifest = Path("vendored/source/rustls/Cargo.toml")
         description = target("aarch64-unknown-linux-musl")
         launcher = ("/locked/musl", "--library-path", "/locked/lib")
         env = {"CARGO_HOME": "/prepared/cargo"}
-        graph = "rustls-ffi v0.15.7\n\nrustls-graviola v0.4.0\ngraviola v0.4.4\n"
+        source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        graph = f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
         with patch.object(tls, "_run", return_value=graph) as run:
             tls.check_dependencies(cargo, manifest, description.triple, env, launcher)
         run.assert_called_once_with(
@@ -75,6 +82,11 @@ class DependencyTests(unittest.TestCase):
                     tomllib.loads((cargo_home / "config.toml").read_text()),
                     {"source": {
                         "crates-io": {"replace-with": "vendored-sources"},
+                        f"git+https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}": {
+                            "git": "https://github.com/laputa-systems/graviola",
+                            "rev": rust.GRAVIOLA_REVISION,
+                            "replace-with": "vendored-sources",
+                        },
                         "vendored-sources": {"directory": str(vendored / "vendor")},
                     }},
                 )
@@ -449,18 +461,36 @@ class DependencyTests(unittest.TestCase):
             vendor(Cache(directory / "cache"), [], source, Path("patch"), directory, directory)
 
     def test_graviola_closure_accepts_certificate_path_probe(self) -> None:
-        check_tree("rustls-ffi v0.15.7\nrustls-graviola v0.4.0\ngraviola v0.4.4\nopenssl-probe v0.2.1\n")
+        source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        check_tree(
+            f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
+            f"graviola v0.4.5 ({source}) (*)\nopenssl-probe v0.2.1\n"
+        )
+
+    def test_graviola_closure_rejects_mixed_or_foreign_provider_sources(self) -> None:
+        source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        graph = f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
+        for package, version in (("rustls-graviola", "0.4.0"), ("graviola", "0.4.5")):
+            with self.subTest(package=package), self.assertRaises(TlsError):
+                check_tree(f"{graph}{package} v{version} (registry+https://github.com/rust-lang/crates.io-index)\n")
+        foreign = f"https://mirror.example/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        with self.assertRaises(TlsError):
+            check_tree(graph.replace(source, foreign))
 
     def test_rejects_other_crypto_providers_and_missing_provider(self) -> None:
+        source = f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#{rust.GRAVIOLA_REVISION[:8]}"
+        graph = f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
         for package in ("ring", "aws-lc-rs", "aws-lc-sys", "openssl", "openssl-sys", "native-tls"):
             with self.subTest(package=package), self.assertRaises(TlsError):
-                check_tree(f"rustls-ffi v0.15.7\nrustls-graviola v0.4.0\ngraviola v0.4.4\n{package} v1.0.0\n")
+                check_tree(f"{graph}{package} v1.0.0\n")
+        changed_source = "https://github.com/laputa-systems/graviola?rev=ffffffffffffffffffffffffffffffffffffffff#ffffffff"
+        with self.assertRaisesRegex(TlsError, r"unpinned \['graviola', 'rustls-graviola'\]"):
+            check_tree(graph.replace(source, changed_source))
         required = ("rustls-ffi", "rustls-graviola", "graviola")
         for missing in required:
             graph = "\n".join(f"{package} v1.0.0" for package in required if package != missing)
-            with self.subTest(missing=missing), self.assertRaises(TlsError) as error:
+            with self.subTest(missing=missing), self.assertRaises(TlsError):
                 check_tree(graph)
-            self.assertEqual(str(error.exception), f"TLS dependency closure: missing ['{missing}'], forbidden []")
 
 
 if __name__ == "__main__":

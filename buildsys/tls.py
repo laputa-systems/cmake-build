@@ -28,8 +28,25 @@ def check_tree(tree: str) -> None:
     forbidden = {"ring", "aws-lc-rs", "aws-lc-sys", "openssl", "openssl-sys", "native-tls"}
     missing = required - packages
     present = forbidden & packages
-    if missing or present:
-        raise TlsError(f"TLS dependency closure: missing {sorted(missing)}, forbidden {sorted(present)}")
+    expected_source = (
+        f"https://github.com/laputa-systems/graviola?rev={rust.GRAVIOLA_REVISION}#"
+        f"{rust.GRAVIOLA_REVISION[:8]}"
+    )
+    unpinned = set()
+    for package, version in (("rustls-graviola", "0.4.0"), ("graviola", "0.4.5")):
+        rows = [
+            line.strip()
+            for line in tree.splitlines()
+            if line.split(maxsplit=1)[:1] == [package]
+        ]
+        expected = f"{package} v{version} ({expected_source})"
+        if not rows or any(row not in (expected, f"{expected} (*)") for row in rows):
+            unpinned.add(package)
+    if missing or present or unpinned:
+        raise TlsError(
+            f"TLS dependency closure: missing {sorted(missing)}, forbidden {sorted(present)}, "
+            f"unpinned {sorted(unpinned)}"
+        )
 
 
 def check_dependencies(cargo: Path, manifest: Path, target: str, env: dict[str, str], launcher: tuple[str, ...] = ()) -> None:
