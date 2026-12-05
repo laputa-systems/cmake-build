@@ -1,6 +1,8 @@
 PYTHON ?= sh bootstrap/buildlib-run --
 TARGET ?=
 TARGET_ARG = $(if $(TARGET),--target $(TARGET))
+TEST_CI_TARGET = x86_64-unknown-linux-musl
+TEST_CI_PATH = /src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 .PHONY: test test-native test-ci coverage build verify lint clean fetch package repro controller-test reproduction-git-test setup
 
@@ -54,7 +56,12 @@ coverage:
 	$(PYTHON) -m scripts.controller_coverage "$(TARGET)"
 
 test-ci:
-	TMPDIR="$(CURDIR)/.work/tmp" python3 -c 'import sys; from pathlib import Path; import build; target=build.describe_target("x86_64-unknown-linux-musl"); image=build.sandbox.image_tag(build.load_bootstrap(build.BOOTSTRAP_LOCK),target,build.DOCKERFILE); r=build.sandbox.run_sealed(image,["python3","build.py","controller-test"],target=target,mounts=[(Path.cwd(),"/src")],env={"TMPDIR":"/src/.work/tmp","PYTHONPATH":"/src","PATH":"/src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"},timeout=300); print(r.stdout,end=""); print(r.stderr,end="",file=sys.stderr); sys.exit(r.returncode)'
+	mkdir -p .work/tmp
+	image=$$(python3 -c 'import build; target = build.describe_target("$(TEST_CI_TARGET)"); print(build.sandbox.image_tag(build.load_bootstrap(build.BOOTSTRAP_LOCK), target, build.DOCKERFILE))') && \
+	platform=$$(python3 -c 'import build; print(build.describe_target("$(TEST_CI_TARGET)").docker_platform)') && \
+	docker run --rm --network none --platform "$$platform" --user "$$(id -u):$$(id -g)" --workdir /src \
+	  --volume "$(CURDIR):/src:rw" --env TMPDIR=/src/.work/tmp --env PYTHONPATH=/src --env PATH=$(TEST_CI_PATH) \
+	  "$$image" timeout 300 python3 build.py controller-test
 
 .PHONY: bench bench-check bench-list
 
