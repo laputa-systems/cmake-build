@@ -23,17 +23,6 @@
       "platform": "linux/amd64",
       "packages": [
         {
-          "name": "aws-lc",
-          "version": "5.0.0-r3",
-          "license": "(Apache-2.0 OR ISC) AND BSD-3-Clause AND MIT AND OpenSSL",
-          "sha256": "f82137ce591faeb7052f93eb5106856b4b41dfcc8046cc2f3da5529bafdd52fb",
-          "size": 1576472,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/x86_64/aws-lc-5.0.0-r3.apk",
-          "role": "build-source",
-          "target": "x86_64-unknown-linux-musl",
-          "purpose": "Cargo Git and SSH runtime"
-        },
-        {
           "name": "libgcc",
           "version": "15.2.0-r5",
           "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
@@ -181,17 +170,6 @@
       "architecture": "aarch64",
       "platform": "linux/arm64",
       "packages": [
-        {
-          "name": "aws-lc",
-          "version": "5.0.0-r3",
-          "license": "(Apache-2.0 OR ISC) AND BSD-3-Clause AND MIT AND OpenSSL",
-          "sha256": "85e8626a48a9989b5a76cf4496ee67e689af639d8fecd6654f801e4d991cb878",
-          "size": 1425669,
-          "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/aarch64/aws-lc-5.0.0-r3.apk",
-          "role": "build-source",
-          "target": "aarch64-unknown-linux-musl",
-          "purpose": "Cargo Git and SSH runtime"
-        },
         {
           "name": "libgcc",
           "version": "15.2.0-r5",
