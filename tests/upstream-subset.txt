@@ -1,3 +1,4 @@
 ^kwsys\.
 ^CMakeLib\.
-^RunCMake\.(CommandLine|CommandLineTar|File_Archive|file|file-DOWNLOAD|CMakePresets|FileAPI|GeneratorExpression|try_compile|try_run|find_package|install|export|Ninja|BuildDepends|ExternalProject|FetchContent)$
+^RunCMake\.(ctest_memcheck|ctest_test|ctest_submit|CTestCommandLine|CommandLine|CommandLineTar|File_Archive|file|file-DOWNLOAD|CMakePresets|FileAPI|GeneratorExpression|try_compile|try_run|find_package|install|export|Ninja|BuildDepends|ExternalProject|FetchContent)$
+^CTest(Cobertura|Jacoco)Coverage$

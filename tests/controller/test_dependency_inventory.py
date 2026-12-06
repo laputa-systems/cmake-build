@@ -18,6 +18,7 @@ GRAPH = r'''
   "node6" [ label = "cmstd" ];
   "node7" [ label = "cmlibuv" ];
   "node8" [ label = "unconnected" ];
+  "node9" [ label = "EXPAT::EXPAT" ];
   "node0" -> "node3";
   "node3" -> "node4";
   "node0" -> "node6";
@@ -27,6 +28,9 @@ GRAPH = r'''
   "node2" -> "node7";
   "node2" -> "node6";
   "node6" -> "node7";
+  "node0" -> "node9";
+  "node1" -> "node9";
+  "node2" -> "node9";
 '''
 
 ARCHIVES = (
@@ -34,6 +38,7 @@ ARCHIVES = (
     "relative/libcmcurl.a(curl_easy.o) definition",
     "librustls_ffi.a(init.o) dependency",
     "build/libcmstd.a(types.o) ordinary",
+    "/rust/prefix/lib/libexpat.a(expat_capi.o) definition",
 )
 VERSION_FILES = {
     "Utilities/cmcurl/include/curl/curlver.h": '  # define LIBCURL_VERSION "8.17.3"\n',
@@ -54,6 +59,7 @@ Reachability comes from CMake's target graph. The final column records archive m
 | `cmlibuv` | 1.51.14 | MIT | cmake, cpack, ctest | no |
 | `cmstd` | unversioned; bundled in CMake 4.4.5 | BSD-3-Clause | cmake, cpack, ctest | yes |
 | `rustls-ffi` | 0.15.4 | Apache-2.0 OR ISC OR MIT | cmake, ctest | yes |
+| `expat-parity` (Expat) | 0.0.1-a34c6fb7 | MIT | cmake, cpack, ctest | yes |
 | `KWIML` (headers) | 1.0.2 | BSD-3-Clause | cmake | yes, via CMakeLib |
 """
 
@@ -74,7 +80,7 @@ class DependencyInventoryTests(unittest.TestCase):
     def test_report_contains_exact_versions_roots_and_link_evidence(self) -> None:
         with workspace() as directory:
             graph, link_map = prepare(directory)
-            self.assertEqual(inventory(directory, graph, link_map, "4.4.5", "0.15.4"), REPORT)
+            self.assertEqual(inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7"), REPORT)
 
     def test_graph_duplicate_edges_and_unresolved_targets(self) -> None:
         graph = GRAPH + '  "node0" -> "node3";\n'
@@ -84,7 +90,7 @@ class DependencyInventoryTests(unittest.TestCase):
                 "cmake": {"cmake"}, "ctest": {"ctest"}, "cpack": {"cpack"},
                 "cmcurl": {"cmake"}, "CURL::rustls": {"cmake", "ctest"},
                 "cmcppdap": {"ctest"}, "cmstd": {"cmake", "cpack", "ctest"},
-                "cmlibuv": {"cmake", "cpack", "ctest"},
+                "cmlibuv": {"cmake", "cpack", "ctest"}, "EXPAT::EXPAT": {"cmake", "cpack", "ctest"},
             },
         )
         cases = (
@@ -126,16 +132,20 @@ class DependencyInventoryTests(unittest.TestCase):
                 with self.subTest(missing=missing):
                     link_map.write_text("\n".join(line for line in ARCHIVES if line != missing))
                     with self.assertRaises(DependencyError) as caught:
-                        inventory(directory, graph, link_map, "4.4.5", "0.15.4")
+                        inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
                     self.assertEqual(str(caught.exception), "cmake link map lacks required CMake, curl, or Rustls archive members")
+            link_map.write_text("\n".join(ARCHIVES[:-1]))
+            with self.assertRaises(DependencyError) as caught:
+                inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
+            self.assertEqual(str(caught.exception), "the owned Expat producer is not linked into cmake, ctest and cpack")
             link_map.write_text("\n".join(ARCHIVES).replace("cmFileCommand.cxx.o", "other.cxx.o"))
             with self.assertRaises(DependencyError) as caught:
-                inventory(directory, graph, link_map, "4.4.5", "0.15.4")
+                inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
             self.assertEqual(str(caught.exception), "cmake link evidence does not establish KWIML usage")
             link_map.write_text("\n".join(ARCHIVES))
             (directory / "Source/cmFileCommand.cxx").write_text("#include <memory>\n")
             with self.assertRaises(DependencyError) as caught:
-                inventory(directory, graph, link_map, "4.4.5", "0.15.4")
+                inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
             self.assertEqual(str(caught.exception), "cmake link evidence does not establish KWIML usage")
 
     def test_rejects_unclassified_or_unreachable_runtime_targets(self) -> None:
@@ -145,12 +155,14 @@ class DependencyInventoryTests(unittest.TestCase):
                 (GRAPH.replace('"cmstd"', '"cmunknown"').replace('"cmcppdap"', '"cmunknown2"'), "unclassified bundled targets: cmunknown, cmunknown2"),
                 (GRAPH.replace('  "node3" -> "node4";\n', ''), "Rustls is not reachable from cmake in the dependency graph"),
                 (GRAPH.replace('  "node3" -> "node4";\n', '').replace('  "node1" -> "node4";\n', ''), "Rustls is not reachable from cmake in the dependency graph"),
+                (GRAPH.replace('  "node2" -> "node9";\n', ''), "the owned Expat producer is not linked into cmake, ctest and cpack"),
+                (GRAPH.replace('label = "EXPAT::EXPAT"', 'label = "cmexpat"'), "unclassified bundled targets: cmexpat"),
             )
             for data, message in cases:
                 with self.subTest(message=message):
                     graph.write_text(data)
                     with self.assertRaises(DependencyError) as caught:
-                        inventory(directory, graph, link_map, "4.4.5", "0.15.4")
+                        inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
                     self.assertEqual(str(caught.exception), message)
 
     def test_link_map_rejects_invalid_text(self) -> None:
@@ -158,7 +170,7 @@ class DependencyInventoryTests(unittest.TestCase):
             graph, link_map = prepare(directory)
             link_map.write_bytes(link_map.read_bytes() + b"\n\xff")
             with self.assertRaises(UnicodeDecodeError):
-                inventory(directory, graph, link_map, "4.4.5", "0.15.4")
+                inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
 
     def test_rejects_ambiguous_or_missing_version_declarations(self) -> None:
         cases = (
@@ -173,6 +185,6 @@ class DependencyInventoryTests(unittest.TestCase):
                     with self.subTest(name=name, content=content):
                         path.write_text(content)
                         with self.assertRaises(DependencyError) as caught:
-                            inventory(directory, graph, link_map, "4.4.5", "0.15.4")
+                            inventory(directory, graph, link_map, "4.4.5", "0.15.4", "0.0.1-a34c6fb7")
                         self.assertEqual(str(caught.exception), f"{message} in {name}")
                 path.write_text(VERSION_FILES[name])

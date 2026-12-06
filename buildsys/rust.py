@@ -12,7 +12,7 @@ from pathlib import Path
 
 from buildlib.hashing import digest_file
 
-from . import sandbox, toolchain
+from . import expat, sandbox, toolchain
 from .inputs import (
     Cache,
     Input,
@@ -187,13 +187,79 @@ def _phase_digest(directory: Path) -> str:
     return expected
 
 
+def vendor_expat(cache: Cache, components: list[Input], source: Input, root: Path, scratch: Path) -> Path:
+    tools = install_tools(cache, components, root, scratch)
+    phases = PhaseCache(root / "phases")
+    tool_record = json.loads((tools / "phase.json").read_text())
+    vendor_inputs = {
+        "tools": tool_record["output_digest"],
+        "source": source.sha256,
+        "implementation": digest_file(Path(__file__))[0],
+    }
+
+    def download(directory: Path) -> None:
+        extracted = safe_extract(cache.require(source), directory / "source")
+        entries = list(extracted.iterdir())
+        if len(entries) != 1 or not (entries[0] / "Cargo.lock").is_file():
+            raise RustError(f"{expat.PRODUCER}: expected one Cargo workspace")
+        env = {
+            **_rust_environment(),
+            "TMPDIR": str(scratch),
+            "CARGO_HOME": str(root / "cargo"),
+            "RUSTC_WRAPPER": "",
+            "RUSTC": str(tools / "bin/rustc"),
+            "PATH": f"{tools / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}",
+        }
+        _run([
+            str(tools / "bin/cargo"), "vendor", "--locked", "--sync",
+            str(tools / "lib/rustlib/src/rust/library/Cargo.toml"),
+            str(directory / "vendor"),
+        ], cwd=entries[0], env=env)
+
+    result = phases.run("expat-vendor", vendor_inputs, download)
+    print(f"{expat.PRODUCER} sources {'reused' if result.reused else 'vendored'} at {result.directory}")
+    return result.directory
+
+
+def _sealed_build_environment(directory: Path, cargo_home: Path, tools: Path, prepared: Path, target: Target,
+                              kache: Path, scratch: Path) -> dict[str, str]:
+    tc = prepared / "toolchain"
+    sysroot = prepared / "sysroot"
+    host_libs = directory / "host-libs"
+    host_libs.mkdir()
+    host_runtime = Path("/usr/lib/libgcc_s.so.1")
+    if not host_runtime.is_file():
+        raise RustError(f"missing host procedural-macro runtime {host_runtime}")
+    (host_libs / "libgcc_s.so").symlink_to(host_runtime)
+    return {
+        **_rust_environment(),
+        "TMPDIR": str(scratch),
+        "CARGO_HOME": str(cargo_home),
+        "CARGO_TARGET_DIR": str(directory / "target"),
+        "XDG_CACHE_HOME": str(scratch / "kache-cache"),
+        "XDG_CONFIG_HOME": str(scratch / "kache-config"),
+        "RUSTC_WRAPPER": str(kache),
+        "RUSTC": str(tools / "bin/rustc"),
+        "LIBRARY_PATH": str(host_libs),
+        "PATH": f"{tools / 'bin'}{os.pathsep}{tc / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}",
+        f"CARGO_TARGET_{target.triple.upper().replace('-', '_')}_LINKER": str(tc / "bin/clang"),
+        "RUSTFLAGS": f"--remap-path-prefix=/proc/self/cwd=/workspace {' '.join(target.cpu_rustflags)} -C link-arg=--sysroot={sysroot} -C link-arg=-fuse-ld=lld -L native={tc / 'lib'}",
+    }
+
+
+_BUILD_STD = ("-Zbuild-std=std,panic_unwind", "-Zbuild-std-features=panic-unwind,backtrace,llvm-libunwind")
+
+
+def _require_sealed(name: str) -> None:
+    if not sandbox.in_container() or {interface for _, interface in sandbox.socket.if_nameindex()} != {"lo"}:
+        raise RustError(f"{name} build requires a sealed container with only loopback networking")
+
+
 def build_static(root: Path, prepared: Path, target: Target, kache: Path, scratch: Path) -> Path:
-    if not sandbox.in_container() or {name for _, name in sandbox.socket.if_nameindex()} != {"lo"}:
-        raise RustError("Rustls build requires a sealed container with only loopback networking")
+    _require_sealed("Rustls")
     tools = root / "phases/tools"
     vendored = root / "phases/vendor"
     tc = prepared / "toolchain"
-    sysroot = prepared / "sysroot"
     toolchain.verify(tc, target, environ={**os.environ, "PATH": f"{tc / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}"})
     inputs = {
         "tools": _phase_digest(tools),
@@ -214,30 +280,10 @@ def build_static(root: Path, prepared: Path, target: Target, kache: Path, scratc
         cargo_home = directory / "cargo"
         cargo_home.mkdir()
         _cargo_config(cargo_home, vendored)
-        host_libs = directory / "host-libs"
-        host_libs.mkdir()
-        host_runtime = Path("/usr/lib/libgcc_s.so.1")
-        if not host_runtime.is_file():
-            raise RustError(f"missing host procedural-macro runtime {host_runtime}")
-        (host_libs / "libgcc_s.so").symlink_to(host_runtime)
-        env = {
-            **_rust_environment(),
-            "TMPDIR": str(scratch),
-            "CARGO_HOME": str(cargo_home),
-            "CARGO_TARGET_DIR": str(directory / "target"),
-            "XDG_CACHE_HOME": str(scratch / "kache-cache"),
-            "XDG_CONFIG_HOME": str(scratch / "kache-config"),
-            "RUSTC_WRAPPER": str(kache),
-            "RUSTC": str(tools / "bin/rustc"),
-            "LIBRARY_PATH": str(host_libs),
-            "PATH": f"{tools / 'bin'}{os.pathsep}{tc / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}",
-            f"CARGO_TARGET_{target.triple.upper().replace('-', '_')}_LINKER": str(tc / "bin/clang"),
-            "RUSTFLAGS": f"--remap-path-prefix=/proc/self/cwd=/workspace {' '.join(target.cpu_rustflags)} -C link-arg=--sysroot={sysroot} -C link-arg=-fuse-ld=lld -L native={tc / 'lib'}",
-        }
+        env = _sealed_build_environment(directory, cargo_home, tools, prepared, target, kache, scratch)
         _run([
             str(tools / "bin/cargo"), "build", "--release", "--offline", "--frozen", "--target", target.triple,
-            "-Zbuild-std=std,panic_unwind", "-Zbuild-std-features=panic-unwind,backtrace,llvm-libunwind",
-            "--no-default-features", "--features", "graviola",
+            *_BUILD_STD, "--no-default-features", "--features", "graviola",
         ], cwd=project, env=env)
         archive = directory / "target" / target.triple / "release/librustls_ffi.a"
         if not archive.is_file():
@@ -249,3 +295,63 @@ def build_static(root: Path, prepared: Path, target: Target, kache: Path, scratc
     result = phases.run("staticlib", inputs, action)
     print(f"Rustls static library {'reused' if result.reused else 'built'} at {result.directory}")
     return result.directory / "target" / target.triple / "release/librustls_ffi.a"
+
+
+def build_expat(root: Path, prepared: Path, target: Target, kache: Path, scratch: Path) -> Path:
+    _require_sealed(expat.PRODUCER)
+    tools = root / "phases/tools"
+    vendored = root / "phases/expat-vendor"
+    tc = prepared / "toolchain"
+    inputs = {
+        "tools": _phase_digest(tools),
+        "vendor": _phase_digest(vendored),
+        "prepare": _phase_digest(prepared),
+        "image": sandbox._locked_image_fingerprint(target),
+        "kache": wrapper_identity(kache),
+        "implementation": digest_file(Path(__file__))[0],
+        "producer": digest_file(Path(expat.__file__))[0],
+    }
+    phases = PhaseCache(root / "phases")
+
+    def action(directory: Path) -> None:
+        projects = list((vendored / "source").iterdir())
+        if len(projects) != 1 or not projects[0].is_dir():
+            raise RustError(f"vendored {expat.PRODUCER} source has an invalid layout")
+        project = directory / "source"
+        shutil.copytree(projects[0], project)
+        cargo_home = directory / "cargo"
+        cargo_home.mkdir()
+        _cargo_config(cargo_home, vendored)
+        env = {**_sealed_build_environment(directory, cargo_home, tools, prepared, target, kache, scratch),
+               **expat.CARGO_PROFILE}
+        _run([
+            str(tools / "bin/cargo"), "build", "--release", "--offline", "--frozen", "--target", target.triple,
+            *_BUILD_STD, "-p", expat.CRATE,
+        ], cwd=project, env=env)
+        try:
+            expat.install(project, directory / "target" / target.triple / "release" / expat.ARCHIVE,
+                          directory / "prefix", tc / "bin/llvm-nm")
+        except expat.ExpatError as error:
+            raise RustError(str(error)) from error
+
+    result = phases.run("expat-staticlib", inputs, action)
+    print(f"{expat.PRODUCER} static library {'reused' if result.reused else 'built'} at {result.directory}")
+    return result.directory / "prefix"
+
+
+def expat_closure(phases: Path, triple: str, scratch: Path) -> str:
+    tools = phases / "tools/bin"
+    vendored = phases / "expat-vendor"
+    projects = list((vendored / "source").iterdir())
+    if len(projects) != 1 or not projects[0].is_dir():
+        raise RustError(f"vendored {expat.PRODUCER} source has an invalid layout")
+    with tempfile.TemporaryDirectory(prefix="expat-tree-", dir=scratch) as temporary:
+        cargo_home = Path(temporary)
+        _cargo_config(cargo_home, vendored)
+        env = {**_rust_environment(), "CARGO_HOME": str(cargo_home), "TMPDIR": str(scratch),
+               "RUSTC": str(tools / "rustc"), "RUSTC_WRAPPER": "",
+               "PATH": f"{tools}{os.pathsep}{os.environ.get('PATH', '')}"}
+        return _run([
+            str(tools / "cargo"), "tree", "--manifest-path", str(projects[0] / "Cargo.toml"), "--locked", "--offline",
+            "-p", expat.CRATE, "--target", triple, "-e", "normal,build", "--prefix", "none", "--format", "{p}",
+        ], cwd=projects[0], env=env)

@@ -26,10 +26,12 @@ class InnerPhaseWorkspace(unittest.TestCase):
         self.prepared = self.phases / "prepare"
         self.bootstrap = self.phases / "bootstrap"
         self.archive = self.work / "rust" / self.target.triple / "phases/static/target/release/lib/librustls.a"
+        self.expat_prefix = self.work / "rust" / self.target.triple / "phases/expat-staticlib/prefix"
         for directory, digest in (
             (self.prepared, "prepare-digest"),
             (self.bootstrap, "bootstrap-digest"),
             (self.archive.parents[3], "rustls-digest"),
+            (self.expat_prefix.parent, "expat-digest"),
         ):
             self.write_record(directory, digest)
         self.cache_path = self.work / "cache"
@@ -37,7 +39,8 @@ class InnerPhaseWorkspace(unittest.TestCase):
         self.samurai = self.input("samurai-source", "1.3", "s")
         self.ninja = self.input("ninja-source", "1.13.2", "n")
         self.rustls = self.input("rustls-ffi-source", "0.15.0", "r")
-        self.sources = [self.cmake, self.samurai, self.ninja, self.rustls]
+        self.expat = self.input("expat-parity-source", "0.0.1-fixture", "e")
+        self.sources = [self.cmake, self.samurai, self.ninja, self.rustls, self.expat]
         self.lock = build.BootstrapLock("fixture-index", "fixture-reference", "4.2.1", {self.target.triple: ()})
         self.inventory = (build.patches.Patch("fix.patch", "p" * 64, b"patch"),)
         self.kache = self.work / "tmp/build-kache"
@@ -62,6 +65,7 @@ class InnerPhaseWorkspace(unittest.TestCase):
         self.bootstrap_configure = self.enterContext(patch.object(build.bootstrap, "configure"))
         self.verify_inventory = self.enterContext(patch.object(build.patches, "verify_inventory", return_value=self.inventory))
         self.rust_build = self.enterContext(patch.object(build.rust, "build_static", return_value=self.archive))
+        self.expat_build = self.enterContext(patch.object(build.rust, "build_expat", return_value=self.expat_prefix))
         self.wrapper = self.enterContext(patch.object(build.rust, "wrapper_identity", return_value="compiler-digest"))
         self.cmake_build = self.enterContext(patch.object(build.cmake, "build"))
         self.stdout = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
@@ -125,7 +129,8 @@ class InnerPhaseTests(InnerPhaseWorkspace):
         for mode in build.cmake.BuildMode:
             with self.subTest(mode=mode):
                 for mock in (configure, self.load_sources, self.load_bootstrap, self.image, self.phase_factory,
-                             self.phase.run, self.verify_inventory, self.rust_build, self.wrapper, self.cmake_build):
+                             self.phase.run, self.verify_inventory, self.rust_build, self.expat_build, self.wrapper,
+                             self.cmake_build):
                     mock.reset_mock()
                 self.stdout.seek(0)
                 self.stdout.truncate()
@@ -137,9 +142,12 @@ class InnerPhaseTests(InnerPhaseWorkspace):
                 self.verify_inventory.assert_called_once_with(self.root / "patches")
                 self.rust_build.assert_called_once_with(self.work / "rust" / self.target.triple, self.prepared,
                                                         self.target, self.kache, self.work / "tmp")
+                self.expat_build.assert_called_once_with(self.work / "rust" / self.target.triple, self.prepared,
+                                                         self.target, self.kache, self.work / "tmp")
                 patch_bytes = json.dumps([["fix.patch", "p" * 64]], separators=(",", ":")).encode()
                 expected = {
                     "prepare": "prepare-digest", "bootstrap": "bootstrap-digest", "rustls": "rustls-digest",
+                    "expat": "expat-digest",
                     "patches": hashlib.sha256(patch_bytes).hexdigest(), "image": "image-digest",
                     "controller": "controller-digest", "mode": hashlib.sha256(mode.value.encode()).hexdigest(),
                 }
@@ -151,9 +159,10 @@ class InnerPhaseTests(InnerPhaseWorkspace):
                 self.phase.run.assert_called_once()
                 self.assertEqual(self.phase.run.call_args.args[:2], ("cmake", expected))
                 self.cmake_build.assert_called_once_with(
-                    bootstrap=self.bootstrap, prepared=self.prepared, archive=self.archive, inventory=self.inventory,
-                    directory=cmake_phase, target=self.target, cmake_version=self.cmake.version,
-                    rustls_version=self.rustls.version, mode=mode, kache=self.kache,
+                    bootstrap=self.bootstrap, prepared=self.prepared, archive=self.archive,
+                    expat_prefix=self.expat_prefix, inventory=self.inventory, directory=cmake_phase,
+                    target=self.target, cmake_version=self.cmake.version, rustls_version=self.rustls.version,
+                    expat_version=self.expat.version, mode=mode, kache=self.kache,
                     compiler_cache=self.work / "compiler-cache" / self.target.triple,
                 )
                 outcome = "reused" if reused else "built"
@@ -161,7 +170,7 @@ class InnerPhaseTests(InnerPhaseWorkspace):
 
     def test_build_rejects_either_missing_source_before_compiling(self) -> None:
         with patch.object(build, "_configure_inside", return_value=0):
-            for source in (self.cmake, self.rustls):
+            for source in (self.cmake, self.rustls, self.expat):
                 with self.subTest(source=source.name):
                     self.load_sources.return_value = [item for item in self.sources if item != source]
                     self.stderr.seek(0)
@@ -169,9 +178,10 @@ class InnerPhaseTests(InnerPhaseWorkspace):
                     with self.assertRaises(SystemExit) as caught:
                         build._build_inside(self.target, build.cmake.BuildMode.QUALIFICATION)
                     self.assertEqual(caught.exception.code, 2)
-                    self.assertEqual(self.stderr.getvalue(), "error: source lock lacks CMake or Rustls\n")
+                    self.assertEqual(self.stderr.getvalue(), "error: source lock lacks CMake, Rustls or Expat\n")
         self.verify_inventory.assert_not_called()
         self.rust_build.assert_not_called()
+        self.expat_build.assert_not_called()
         self.phase.run.assert_not_called()
 
 

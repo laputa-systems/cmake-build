@@ -31,6 +31,7 @@ class FetchCommandTests(unittest.TestCase):
             self.native.triple: (self.native_package,), self.target.triple: (self.target_package,),
         })
         self.sources = [self.source, self.selected, self.other]
+        self.producer = self.input("expat-parity-source", "all", 13)
         self.enterContext(patch.multiple(
             build, ROOT=self.root, WORK=self.work, CACHE=self.cache_root, PHASES=self.phases,
             BUILD_ROOT=self.work / "build", SOURCES_LOCK=self.root / "sources.lock.json",
@@ -52,6 +53,7 @@ class FetchCommandTests(unittest.TestCase):
         self.install_tools = self.enterContext(patch.object(build.rust, "install_tools"))
         self.vendor = self.enterContext(patch.object(build.rust, "vendor", return_value=self.root / "vendor"))
         self.check_vendored = self.enterContext(patch.object(build.tls, "check_vendored"))
+        self.vendor_expat = self.enterContext(patch.object(build.rust, "vendor_expat"))
         self.verify_toolchain = self.enterContext(patch.object(build.toolchain, "verify", return_value={"clang": "fixture"}))
         self.stdout = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.stderr = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
@@ -91,6 +93,7 @@ class FetchCommandTests(unittest.TestCase):
         ])
 
     def test_vendoring_uses_the_native_offline_cache_and_checks_the_requested_target(self) -> None:
+        self.load_sources.return_value = [*self.sources, self.producer]
         with patch.object(build.sandbox, "in_container", return_value=True):
             self.assertEqual(build.fetch(self.options(inside=True)), 0)
         self.cache_factory.assert_called_once_with(self.cache_root, offline=True)
@@ -100,6 +103,7 @@ class FetchCommandTests(unittest.TestCase):
         self.vendor.assert_called_once_with(self.cache, [self.native_package], self.source,
                                             self.root / "patches/rustls-ffi/0001-graviola-provider.patch", rust_root, self.work / "tmp")
         self.check_vendored.assert_called_once_with(self.root / "vendor", rust_root / "phases/tools/bin", self.target.triple, self.work / "tmp")
+        self.vendor_expat.assert_called_once_with(self.cache, [self.native_package], self.producer, rust_root, self.work / "tmp")
         self.pull.assert_not_called()
         self.run_fetch.assert_not_called()
         self.assertEqual(self.stdout.getvalue(), f"TLS dependency gate passed for {self.target.triple}\n")
@@ -132,6 +136,8 @@ class FetchCommandTests(unittest.TestCase):
         self.assert_fetch_error("source lock lacks rustls-ffi-source")
         with patch.object(build.sandbox, "in_container", return_value=True):
             self.assert_fetch_error("source lock lacks rustls-ffi-source", inside=True)
+            self.load_sources.return_value = self.sources
+            self.assert_fetch_error("source lock lacks expat-parity-source", inside=True)
         self.install_tools.assert_not_called()
         self.vendor.assert_not_called()
         self.run_fetch.assert_not_called()
@@ -145,6 +151,7 @@ class FetchCommandTests(unittest.TestCase):
         self.assert_fetch_error("fixture cannot install Rust tools")
         self.run_fetch.assert_not_called()
         self.check_vendored.side_effect = build.tls.TlsError("fixture vendoring lock differs")
+        self.load_sources.return_value = [*self.sources, self.producer]
         with patch.object(build.sandbox, "in_container", return_value=True):
             self.assert_fetch_error("fixture vendoring lock differs", inside=True)
         with patch.object(build, "_NATIVE", None):
