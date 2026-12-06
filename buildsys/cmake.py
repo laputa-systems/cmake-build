@@ -10,7 +10,7 @@ import tempfile
 from enum import Enum
 from pathlib import Path
 
-from . import dependencies, elf, patches, toolchain
+from . import dependencies, elf, expat, patches, toolchain
 from .rust import _run
 from .targets import Target
 
@@ -37,9 +37,9 @@ def check_capabilities(output: str, expected_version: str) -> None:
         raise CMakeBuildError("CMake must include TLS and the debugger")
 
 
-def build(*, bootstrap: Path, prepared: Path, archive: Path, inventory: tuple[patches.Patch, ...],
-          directory: Path, target: Target, cmake_version: str, rustls_version: str, mode: BuildMode,
-          kache: Path, compiler_cache: Path) -> None:
+def build(*, bootstrap: Path, prepared: Path, archive: Path, expat_prefix: Path, inventory: tuple[patches.Patch, ...],
+          directory: Path, target: Target, cmake_version: str, rustls_version: str, expat_version: str,
+          mode: BuildMode, kache: Path, compiler_cache: Path) -> None:
     entries = list((bootstrap / "source").iterdir())
     if len(entries) != 1 or not entries[0].is_dir():
         raise CMakeBuildError("bootstrap source has an invalid layout")
@@ -55,6 +55,11 @@ def build(*, bootstrap: Path, prepared: Path, archive: Path, inventory: tuple[pa
             patch_file.write(item.content)
             patch_file.flush()
             _run(["patch", "--batch", "--forward", "-p1", "-i", patch_file.name], cwd=source, env=env)
+    try:
+        expat.remove_bundled(source)
+        expat.verify_shared_runtime(tc / "bin/llvm-ar", expat_prefix, archive)
+    except expat.ExpatError as error:
+        raise CMakeBuildError(str(error)) from error
     evidence = directory / "link-evidence.cmake"
     evidence.write_text(
         "function(cmake_build_link_evidence)\n"
@@ -84,6 +89,7 @@ def build(*, bootstrap: Path, prepared: Path, archive: Path, inventory: tuple[pa
         "-DCMake_ENABLE_DEBUGGER=ON", "-DCMAKE_USE_OPENSSL=OFF", "-DCURL_USE_RUSTLS=ON", "-DCURL_USE_LIBPSL=OFF",
         "-DCURL_CA_BUNDLE=none", "-DCURL_CA_PATH=none", f"-DRUSTLS_VERSION={rustls_version}",
         f"-DRUSTLS_INCLUDE_DIR={archive.parents[3] / 'source/src'}", f"-DRUSTLS_LIBRARY={archive}",
+        *expat.configure_options(expat_prefix),
         f"-DCMAKE_C_STANDARD_LIBRARIES={standard_libraries}", f"-DCMAKE_CXX_STANDARD_LIBRARIES={standard_libraries}",
     ]
     if mode is BuildMode.DEVELOPMENT:
@@ -120,7 +126,12 @@ def build(*, bootstrap: Path, prepared: Path, archive: Path, inventory: tuple[pa
         extract = build_tree / f"{name}.extract"
         if not extract.is_file() or not extract.read_text().startswith("reference\textracted\tsymbol\n"):
             raise CMakeBuildError(f"linker did not produce archive extraction evidence for {name}")
+    try:
+        expat.check_link_maps(build_tree)
+        expat.verify_tools(tc / "bin/llvm-nm", build_tree / "bin")
+    except expat.ExpatError as error:
+        raise CMakeBuildError(str(error)) from error
     link_map = build_tree / "cmake.map"
     (directory / "dependencies.md").write_text(
-        dependencies.inventory(source, graph, link_map, cmake_version, rustls_version)
+        dependencies.inventory(source, graph, link_map, cmake_version, rustls_version, expat_version)
     )

@@ -13,7 +13,7 @@ import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
-from . import licenses, macho, patches, rust, stage
+from . import expat, licenses, macho, patches, rust, stage
 from .inputs import (
     BootstrapLock,
     Cache,
@@ -344,22 +344,8 @@ def build_rustls(
         cargo_home = directory / "cargo"
         cargo_home.mkdir()
         rust._cargo_config(cargo_home, vendored)
-        toolchain_dir = prepared / "toolchain"
-        binaries = toolchain_dir / "bin"
-        sdk_root = json.loads((prepared / "sdk.json").read_text())
-        env = {
-            **rust._rust_environment(),
-            "TMPDIR": str(work),
-            "CARGO_HOME": str(cargo_home),
-            "CARGO_TARGET_DIR": str(directory / "target"),
-            "RUSTC": str(tools / "bin" / "rustc"),
-            "RUSTC_WRAPPER": "",
-            "RUSTFLAGS": " ".join([f"--remap-path-prefix={rust_root}=/rust", *target.cpu_rustflags]),
-            "MACOSX_DEPLOYMENT_TARGET": target.deployment_target,
-            "SDKROOT": sdk_root["path"],
-            "PATH": f"{tools / 'bin'}{os.pathsep}{binaries}{os.pathsep}{os.environ.get('PATH', '')}",
-            f"CARGO_TARGET_{target.triple.upper().replace('-', '_')}_LINKER": str(binaries / "clang"),
-        }
+        binaries = prepared / "toolchain" / "bin"
+        env = _cargo_environment(directory, cargo_home, tools, rust_root, prepared, target, work)
         _run([
             str(tools / "bin" / "cargo"), "build", "--release", "--offline", "--frozen",
             "--target", target.triple, "--no-default-features", "--features", "graviola",
@@ -375,6 +361,76 @@ def build_rustls(
     result = phases.run("rustls", inputs, action)
     print(f"Rustls static library {'reused' if result.reused else 'built'} at {result.directory}")
     return result.directory / "target" / target.triple / "release" / "librustls_ffi.a"
+
+
+def _cargo_environment(directory: Path, cargo_home: Path, tools: Path, rust_root: Path, prepared: Path,
+                       target: Target, work: Path) -> dict[str, str]:
+    binaries = prepared / "toolchain" / "bin"
+    sdk_root = json.loads((prepared / "sdk.json").read_text())
+    return {
+        **rust._rust_environment(),
+        "TMPDIR": str(work),
+        "CARGO_HOME": str(cargo_home),
+        "CARGO_TARGET_DIR": str(directory / "target"),
+        "RUSTC": str(tools / "bin" / "rustc"),
+        "RUSTC_WRAPPER": "",
+        "RUSTFLAGS": " ".join([f"--remap-path-prefix={rust_root}=/rust", *target.cpu_rustflags]),
+        "MACOSX_DEPLOYMENT_TARGET": target.deployment_target,
+        "SDKROOT": sdk_root["path"],
+        "PATH": f"{tools / 'bin'}{os.pathsep}{binaries}{os.pathsep}{os.environ.get('PATH', '')}",
+        f"CARGO_TARGET_{target.triple.upper().replace('-', '_')}_LINKER": str(binaries / "clang"),
+    }
+
+
+def build_expat(
+    *,
+    target: Target,
+    cache: Cache,
+    lock: BootstrapLock,
+    root: Path,
+    work: Path,
+    prepared: Path,
+    source: Input,
+) -> Path:
+    components = [item for item in bootstrap_inputs(lock, target.triple) if item.name in RUST_COMPONENTS]
+    if {item.name for item in components} != RUST_COMPONENTS:
+        raise DarwinError(f"{target.triple}: bootstrap lock lacks the Rust component set")
+    rust_root = _rust_root(root, target)
+    tools = rust.install_tools(cache, components, rust_root, work)
+    vendored = rust.vendor_expat(cache, components, source, rust_root, work)
+    inputs = {
+        "tools": _phase_digest(rust_root / "phases" / "tools"),
+        "vendor": _phase_digest(vendored),
+        "prepare": _phase_digest(prepared),
+        "implementation": digest_file(Path(__file__))[0],
+        "producer": digest_file(Path(expat.__file__))[0],
+    }
+    phases = PhaseCache(rust_root / "phases")
+
+    def action(directory: Path) -> None:
+        projects = list((vendored / "source").iterdir())
+        if len(projects) != 1 or not projects[0].is_dir():
+            raise DarwinError(f"vendored {expat.PRODUCER} source has an invalid layout")
+        project = directory / "source"
+        shutil.copytree(projects[0], project)
+        cargo_home = directory / "cargo"
+        cargo_home.mkdir()
+        rust._cargo_config(cargo_home, vendored)
+        env = {**_cargo_environment(directory, cargo_home, tools, rust_root, prepared, target, work),
+               **expat.CARGO_PROFILE}
+        _run([
+            str(tools / "bin" / "cargo"), "build", "--release", "--offline", "--frozen",
+            "--target", target.triple, "-p", expat.CRATE,
+        ], cwd=project, env=env)
+        try:
+            expat.install(project, directory / "target" / target.triple / "release" / expat.ARCHIVE,
+                          directory / "prefix", prepared / "toolchain" / "bin" / "llvm-nm")
+        except expat.ExpatError as error:
+            raise DarwinError(str(error)) from error
+
+    result = phases.run("expat", inputs, action)
+    print(f"{expat.PRODUCER} static library {'reused' if result.reused else 'built'} at {result.directory}")
+    return result.directory / "prefix"
 
 
 def bootstrap(
@@ -422,6 +478,7 @@ def build_cmake(
     root: Path,
     prepared: Path,
     rustls_archive: Path,
+    expat_prefix: Path,
     bootstrap_dir: Path,
 ) -> Path:
     selected = {item.name: item for item in sources if item.target in ("all", target.triple)}
@@ -437,6 +494,7 @@ def build_cmake(
         "prepare": prepare_record["output_digest"],
         "cmake": cmake_item.sha256,
         "rustls": _phase_digest(rustls_archive.parents[3]),
+        "expat": _phase_digest(expat_prefix.parent),
         "patches": identity(canonical_json([(item.name, item.sha256) for item in inventory]).encode()),
         "controller": _controller_digest(root),
     }
@@ -462,6 +520,11 @@ def build_cmake(
                 patch_file.write(item.content)
                 patch_file.flush()
                 _run(["patch", "--batch", "--forward", "-p1", "-i", patch_file.name], cwd=source, env=env)
+        try:
+            expat.remove_bundled(source)
+            expat.verify_shared_runtime(toolchain_dir / "bin" / "llvm-ar", expat_prefix, rustls_archive)
+        except expat.ExpatError as error:
+            raise DarwinError(str(error)) from error
         rustls_root = rustls_archive.parents[3] / "source"
         ninja = bootstrap_dir / "ninja"
         cmake = _bootstrap_cmake(prepared)
@@ -481,6 +544,7 @@ def build_cmake(
             f"-DRUSTLS_VERSION={rustls_item.version}",
             f"-DRUSTLS_INCLUDE_DIR={rustls_root / 'src'}",
             f"-DRUSTLS_LIBRARY={rustls_archive}",
+            *expat.configure_options(expat_prefix),
             *[f"-DSPHINX_{name}=OFF" for name in (
                 "INFO", "MAN", "HTML", "SINGLEHTML", "LINKCHECK", "QTHELP", "LATEXPDF", "TEXT", "INCLUDE_IN_ALL",
             )],
@@ -495,6 +559,10 @@ def build_cmake(
             raise DarwinError("CMake must include TLS and the debugger")
         for name in ("cmake", "ctest", "cpack"):
             macho.audit(build_tree / "bin" / name, target)
+        try:
+            expat.verify_tools(toolchain_dir / "bin" / "llvm-nm", build_tree / "bin")
+        except expat.ExpatError as error:
+            raise DarwinError(str(error)) from error
         (directory / "source-version").write_text(cmake_item.version + "\n")
 
     result = phases.run("cmake", inputs, action)
@@ -589,8 +657,10 @@ def package_archive(
     inventory = patches.verify_inventory(root / "patches")
     patch_identity = identity(canonical_json([(item.name, item.sha256) for item in inventory]).encode())
     rustls_closure, std_closure = _rustls_closure(root, target)
-    licenses.verify_closure(rustls_closure, std_closure, root / "licenses")
-    darwin_names = {"cmake-source", "rustls-ffi-source", "ninja-source",
+    expat_closure = rust.expat_closure(_rust_root(root, target) / "phases", target.triple, root / ".work" / "tmp")
+    licenses.verify_closure({"rustls": rustls_closure, "rust-std": std_closure, expat.PRODUCER: expat_closure},
+                            root / "licenses")
+    darwin_names = {"cmake-source", "rustls-ffi-source", expat.SOURCE_INPUT, "ninja-source",
                     "cmake-bootstrap-darwin", f"llvm-toolchain-{target.machine}"}
     locked = [item for item in sources_lock
               if item.name in darwin_names and item.role in ("source", "build-source")]
@@ -610,6 +680,7 @@ def package_archive(
             "native": "Mach-O audit: system libraries only, no RPATH, deployment floor enforced",
             "rustls": rustls_closure.splitlines(),
             "rust_std": std_closure.splitlines(),
+            "expat_parity": expat_closure.splitlines(),
             "build_inputs": build_inputs,
         },
         "build": {"mode": "qualification", "network": "host",
