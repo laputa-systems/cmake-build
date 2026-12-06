@@ -28,6 +28,10 @@ jobs:
           kache: kache-x86_64-unknown-linux-musl
       - name: Verify reproduction with host Git
         run: make reproduction-git-test
+      - uses: laputa-systems/buildlib/setup@93bc21bee5531eab4793e7a66649767d8bdd4337 # v0.13.0
+        with:
+          tools: cpython
+          lock: .github/tools.lock.json
       - name: Prepare audited native build
         run: |
           export TMPDIR="$PWD/.work/tmp"
