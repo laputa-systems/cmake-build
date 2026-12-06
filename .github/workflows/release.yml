@@ -83,6 +83,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - uses: ./.github/actions/musl-loader
       - name: Install pinned report parser
         run: |
           set -euo pipefail
