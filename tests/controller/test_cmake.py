@@ -84,6 +84,8 @@ class CMakeBuildTests(unittest.TestCase):
             original.mkdir(parents=True)
             (original / "CMakeLists.txt").write_text("fixture CMakeLists")
             (original / "cmake-link").symlink_to("CMakeLists.txt")
+            (original / "Utilities/cmexpat/lib").mkdir(parents=True)
+            (original / "Utilities/cmexpat/lib/xmlparse.c").write_text("bundled C expat")
             if failure == "layout":
                 (original.parent / "extra").mkdir()
             output = root / "fixture output"
@@ -92,6 +94,7 @@ class CMakeBuildTests(unittest.TestCase):
             binary.mkdir(parents=True)
             prepared = root / "fixture prepared"
             archive = root / "rustls/a/b/c/archive.a"
+            expat_prefix = root / "expat/prefix"
             tools = prepared / "toolchain"
             kache = root / "fixture kache"
             cache = root / "fixture cache" / "compiler"
@@ -140,13 +143,16 @@ class CMakeBuildTests(unittest.TestCase):
                 patch.object(cmake, "_run", side_effect=child) as runner,
                 patch.object(cmake.elf, "audit") as audit,
                 patch.object(cmake.dependencies, "inventory", return_value="fixture report\n") as report,
+                patch.object(cmake.expat, "check_link_maps") as link_maps,
+                patch.object(cmake.expat, "verify_tools") as linked_tools,
                 patch.dict(os.environ, {"CFLAGS": "host-c", "CXXFLAGS": "host-cxx", "LDFLAGS": "host-ld"}),
                 patch.object(cmake.os, "process_cpu_count", return_value=None),
                 expected_error,
             ):
                 cmake.build(
-                    bootstrap=bootstrap, prepared=prepared, archive=archive, inventory=inventory, directory=output,
-                    target=description, cmake_version="4.4.5", rustls_version="0.16.2", mode=mode,
+                    bootstrap=bootstrap, prepared=prepared, archive=archive, expat_prefix=expat_prefix,
+                    inventory=inventory, directory=output, target=description, cmake_version="4.4.5",
+                    rustls_version="0.16.2", expat_version="0.0.1-fixture", mode=mode,
                     kache=kache, compiler_cache=cache,
                 )
 
@@ -157,6 +163,7 @@ class CMakeBuildTests(unittest.TestCase):
                 return
             self.assertEqual((source / "cmake-link").readlink(), Path("CMakeLists.txt"))
             self.assertEqual((source / "cmake-link").read_text(), "fixture CMakeLists")
+            self.assertFalse((source / "Utilities/cmexpat").exists())
             self.assertEqual(patch_contents, [b"apply this patch"])
             launches = runner.call_args_list
             patch_command = launches[0].args[0]
@@ -198,6 +205,9 @@ class CMakeBuildTests(unittest.TestCase):
                 "RUSTLS_VERSION": "0.16.2",
                 "RUSTLS_INCLUDE_DIR": str(root / "rustls/source/src"),
                 "RUSTLS_LIBRARY": str(archive),
+                "CMAKE_USE_SYSTEM_EXPAT": "ON",
+                "EXPAT_INCLUDE_DIR": str(expat_prefix / "include"),
+                "EXPAT_LIBRARY": str(expat_prefix / "lib/libexpat.a"),
                 "CMAKE_C_STANDARD_LIBRARIES": libraries,
                 "CMAKE_CXX_STANDARD_LIBRARIES": libraries,
                 **dict.fromkeys((
@@ -264,11 +274,14 @@ class CMakeBuildTests(unittest.TestCase):
                 self.assertEqual(audit.call_args_list, [
                     call(binary / program, description, tools / "bin") for program in ("cmake", "ctest", "cpack")
                 ])
-                report.assert_called_once_with(source, graph, build_tree / "cmake.map", "4.4.5", "0.16.2")
+                link_maps.assert_called_once_with(build_tree)
+                linked_tools.assert_called_once_with(tools / "bin/llvm-nm", binary)
+                report.assert_called_once_with(source, graph, build_tree / "cmake.map", "4.4.5", "0.16.2", "0.0.1-fixture")
                 self.assertIn("dependencies.md", {path.name for path in output.iterdir()})
                 self.assertEqual((output / "dependencies.md").read_text(), "fixture report\n")
             else:
                 report.assert_not_called()
+                linked_tools.assert_not_called()
                 self.assertFalse((output / "dependencies.md").exists())
 
 

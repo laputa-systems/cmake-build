@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 
@@ -8,8 +9,8 @@ class LicenseError(Exception):
     pass
 
 
-def verify_closure(rustls: str, std: str, root: Path) -> None:
-    for group, tree in (('rustls', rustls), ('rust-std', std)):
+def verify_closure(closures: Mapping[str, str], root: Path) -> None:
+    for group, tree in closures.items():
         names = set()
         for line in tree.splitlines():
             match = re.match(r'^([A-Za-z0-9_-]+) v([A-Za-z0-9.+_-]+)(?:\s|$)', line)

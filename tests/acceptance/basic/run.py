@@ -7,6 +7,7 @@ import tarfile
 from pathlib import Path
 
 from help_contract import check as check_help_contract
+from xml_operations import check as check_xml_operations
 
 root = Path('/qualification')
 prefix = root / 'relocated cmake'
@@ -35,6 +36,7 @@ for name in ('ctest', 'cpack'):
     contains(version.stdout, f'{name} version 4.4.5')
 contains(run('--help').stdout, 'Usage')
 check_help_contract(cmake)
+check_xml_operations(prefix, root / 'xml operations')
 contains(run('-E', 'echo', 'qualified').stdout, 'qualified')
 script = work / 'root.cmake'
 script.write_text('message(STATUS "ROOT=${CMAKE_ROOT}")\n')
@@ -97,4 +99,4 @@ shutil.copytree(prefix, broken, symlinks=True)
 result = subprocess.run([str(broken / 'bin/cmake'), '-P', str(script)], cwd=work, env=env, text=True, capture_output=True, timeout=120, check=False)
 if result.returncode == 0:
     raise RuntimeError('broken relocation unexpectedly succeeded')
-print('basic qualification: CLI, C/C++ builds, generators, relocation and negative controls passed')
+print('basic qualification: CLI, XML operations, C/C++ builds, generators, relocation and negative controls passed')

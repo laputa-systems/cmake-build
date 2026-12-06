@@ -15,9 +15,9 @@ class LicenseStagingTests(unittest.TestCase):
                 folder = root / group / name
                 folder.mkdir(parents=True)
                 (folder / 'LICENSE').write_text('terms')
-            licenses.verify_closure('tls v1.0.0\n', 'std v0.0.0\n', root)
+            licenses.verify_closure({'rustls': 'tls v1.0.0\n', 'rust-std': 'std v0.0.0\n'}, root)
             with self.assertRaisesRegex(licenses.LicenseError, 'new-dependency-2.0.0'):
-                licenses.verify_closure('tls v1.0.0\nnew-dependency v2.0.0\n', 'std v0.0.0\n', root)
+                licenses.verify_closure({'rustls': 'tls v1.0.0\nnew-dependency v2.0.0\n', 'rust-std': 'std v0.0.0\n'}, root)
 
     def test_license_links_cannot_escape_the_license_tree(self) -> None:
         with workspace() as root:
@@ -30,7 +30,7 @@ class LicenseStagingTests(unittest.TestCase):
             (base / 'rust-std/std-0.0.0').mkdir(parents=True)
             (base / 'rust-std/std-0.0.0/LICENSE').write_text('terms')
             with self.assertRaisesRegex(licenses.LicenseError, 'tls-1.0.0'):
-                licenses.verify_closure('tls v1.0.0\n', 'std v0.0.0\n', base)
+                licenses.verify_closure({'rustls': 'tls v1.0.0\n', 'rust-std': 'std v0.0.0\n'}, base)
 
     def test_rejects_invalid_empty_and_unlicensed_dependency_closures(self) -> None:
         with workspace() as root:
@@ -39,7 +39,7 @@ class LicenseStagingTests(unittest.TestCase):
                 folder.mkdir(parents=True)
                 (folder / 'LICENSE').write_text('terms')
             entry = 'Sample-crate v1.2.3+BUILD (registry)\n'
-            licenses.verify_closure(entry + entry, entry, root)
+            licenses.verify_closure({'rustls': entry + entry, 'rust-std': entry}, root)
             cases = (
                 ('invalid dependency\n', entry, "invalid rustls dependency entry: 'invalid dependency'"),
                 (entry, 'sample-crate 1.2.3\n', "invalid rust-std dependency entry: 'sample-crate 1.2.3'"),
@@ -50,7 +50,7 @@ class LicenseStagingTests(unittest.TestCase):
             (root / 'rust-std/empty-0.1.0').mkdir()
             for rustls, std, message in cases:
                 with self.subTest(message=message), self.assertRaises(licenses.LicenseError) as caught:
-                    licenses.verify_closure(rustls, std, root)
+                    licenses.verify_closure({'rustls': rustls, 'rust-std': std}, root)
                 self.assertEqual(str(caught.exception), message)
 
     def test_reports_each_missing_distribution_executable(self) -> None:

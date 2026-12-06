@@ -67,6 +67,17 @@
       "purpose": "rustls-ffi source for the Rustls curl backend"
     },
     {
+      "name": "expat-parity-source",
+      "version": "0.0.1-a34c6fb7",
+      "url": "https://github.com/laputa-systems/expat-parity/archive/a34c6fb7b836cd098e325e8139358d55e0067c0a.tar.gz",
+      "sha256": "a2e0d029208ed29a1b4f3e1d63ffe91df6e4e9a0daa405b9d0528f89396b96d6",
+      "size": 4729674,
+      "role": "source",
+      "target": "all",
+      "license": "MIT",
+      "purpose": "Owned Rust Expat producer (libexpat 2.10.0 C API) that replaces CMake's bundled expat"
+    },
+    {
       "name": "samurai-source",
       "version": "1.3",
       "url": "https://github.com/michaelforney/samurai/releases/download/1.3/samurai-1.3.tar.gz",

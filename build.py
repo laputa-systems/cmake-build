@@ -26,6 +26,7 @@ from buildsys import (
     darwin,
     dependencies,
     elf,
+    expat,
     generations,
     licenses,
     macho,
@@ -163,14 +164,21 @@ def fetch(args: argparse.Namespace) -> int:
         if not sandbox.in_container() or _NATIVE is None:
             _fail("Rust vendoring requires a native builder container")
         lock = load_bootstrap(BOOTSTRAP_LOCK)
-        source = next((item for item in load_sources(SOURCES_LOCK) if item.name == "rustls-ffi-source"), None)
+        sources = load_sources(SOURCES_LOCK)
+        source = next((item for item in sources if item.name == "rustls-ffi-source"), None)
         if source is None:
             _fail("source lock lacks rustls-ffi-source")
         rust_root = WORK / "rust" / _NATIVE.triple
+        producer = next((item for item in sources if item.name == expat.SOURCE_INPUT), None)
+        if producer is None:
+            _fail(f"source lock lacks {expat.SOURCE_INPUT}")
+        cache = Cache(CACHE, offline=True)
+        components = bootstrap_inputs(lock, _NATIVE.triple)
         try:
-            vendored = rust.vendor(Cache(CACHE, offline=True), bootstrap_inputs(lock, _NATIVE.triple), source,
+            vendored = rust.vendor(cache, components, source,
                                    ROOT / "patches/rustls-ffi/0001-graviola-provider.patch", rust_root, WORK / "tmp")
             tls.check_vendored(vendored, rust_root / "phases/tools/bin", description.triple, WORK / "tmp")
+            rust.vendor_expat(cache, components, producer, rust_root, WORK / "tmp")
         except (rust.RustError, tls.TlsError, InputError, PhaseError) as error:
             _fail(str(error))
         print(f"TLS dependency gate passed for {description.triple}")
@@ -496,14 +504,21 @@ def _darwin_prepare_build(description: Target) -> tuple[Path, Path, Path, Path]:
         _fail("source lock lacks rustls-ffi-source")
     prepared = darwin.prepare(target=description, cache=cache, sources=sources,
                               root=ROOT, work=WORK / "tmp")
+    expat_item = selected.get(expat.SOURCE_INPUT)
+    if expat_item is None:
+        _fail(f"source lock lacks {expat.SOURCE_INPUT}")
     rustls_archive = darwin.build_rustls(
         target=description, cache=cache, lock=lock, root=ROOT, work=WORK / "tmp",
         prepared=prepared, source=rustls_item)
+    expat_prefix = darwin.build_expat(
+        target=description, cache=cache, lock=lock, root=ROOT, work=WORK / "tmp",
+        prepared=prepared, source=expat_item)
     bootstrap_dir = darwin.bootstrap(target=description, cache=cache, sources=sources,
                                      prepared=prepared, root=ROOT)
     cmake_phase = darwin.build_cmake(
         target=description, cache=cache, sources=sources, root=ROOT,
-        prepared=prepared, rustls_archive=rustls_archive, bootstrap_dir=bootstrap_dir)
+        prepared=prepared, rustls_archive=rustls_archive, expat_prefix=expat_prefix,
+        bootstrap_dir=bootstrap_dir)
     return prepared, rustls_archive, bootstrap_dir, cmake_phase
 
 
@@ -571,20 +586,24 @@ def _build_inside(description, mode: cmake.BuildMode) -> int:
     _configure_inside(description)
     lock = load_bootstrap(BOOTSTRAP_LOCK)
     sources = {item.name: item for item in load_sources(SOURCES_LOCK) if item.target in ("all", description.triple)}
-    if "cmake-source" not in sources or "rustls-ffi-source" not in sources:
-        _fail("source lock lacks CMake or Rustls")
+    if "cmake-source" not in sources or "rustls-ffi-source" not in sources or expat.SOURCE_INPUT not in sources:
+        _fail("source lock lacks CMake, Rustls or Expat")
     inventory = patches.verify_inventory(ROOT / "patches")
     prepared = _target_root(description) / "phases/prepare"
     bootstrap_directory = _target_root(description) / "phases/bootstrap"
     archive = rust.build_static(WORK / "rust" / description.triple, prepared, description,
                                 WORK / "tmp/build-kache", WORK / "tmp")
+    expat_prefix = rust.build_expat(WORK / "rust" / description.triple, prepared, description,
+                                    WORK / "tmp/build-kache", WORK / "tmp")
     bootstrap_record = json.loads((bootstrap_directory / "phase.json").read_text())
     rust_record = json.loads((archive.parents[3] / "phase.json").read_text())
+    expat_record = json.loads((expat_prefix.parent / "phase.json").read_text())
     prepare_record = json.loads((prepared / "phase.json").read_text())
     inputs = {
         "prepare": prepare_record["output_digest"],
         "bootstrap": bootstrap_record["output_digest"],
         "rustls": rust_record["output_digest"],
+        "expat": expat_record["output_digest"],
         "patches": identity(canonical_json([(item.name, item.sha256) for item in inventory]).encode()),
         "image": sandbox.image_fingerprint(lock, description, DOCKERFILE),
         "controller": _controller_digest(),
@@ -594,13 +613,25 @@ def _build_inside(description, mode: cmake.BuildMode) -> int:
         inputs["compiler_cache"] = rust.wrapper_identity(WORK / "tmp/build-kache")
     phases = PhaseCache(_target_root(description) / "phases")
     result = phases.run("cmake", inputs, lambda directory: cmake.build(
-        bootstrap=bootstrap_directory, prepared=prepared, archive=archive, inventory=inventory,
-        directory=directory, target=description, cmake_version=sources["cmake-source"].version,
-        rustls_version=sources["rustls-ffi-source"].version, mode=mode,
+        bootstrap=bootstrap_directory, prepared=prepared, archive=archive, expat_prefix=expat_prefix,
+        inventory=inventory, directory=directory, target=description, cmake_version=sources["cmake-source"].version,
+        rustls_version=sources["rustls-ffi-source"].version, expat_version=sources[expat.SOURCE_INPUT].version,
+        mode=mode,
         kache=WORK / "tmp/build-kache", compiler_cache=WORK / "compiler-cache" / description.triple,
     ))
     print(f"cmake {'reused' if result.reused else 'built'} at {result.directory} ({result.fingerprint[:16]})")
     return 0
+
+
+def _darwin_xml_operations(stage_dir: Path) -> None:
+    (WORK / "tmp").mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="verify-xml-", dir=WORK / "tmp") as temporary:
+        result = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "tests/acceptance/basic/xml_operations.py"), str(stage_dir), temporary],
+            text=True, capture_output=True, timeout=1800, check=False,
+        )
+    if result.returncode:
+        raise macho.MachoError(f"XML operations failed ({result.returncode}):\n{result.stdout}\n{result.stderr}")
 
 
 def test_command(args: argparse.Namespace, *, prepare_only: bool = False) -> int:
@@ -616,7 +647,8 @@ def test_command(args: argparse.Namespace, *, prepare_only: bool = False) -> int
             source = next(item for item in load_sources(SOURCES_LOCK) if item.name == "cmake-source")
             report = macho.verify_prefix(stage_dir, description, version=source.version,
                                          scratch=WORK / "tmp" / "verify-basic")
-            print(f"basic suite passed: {report['version']}, hello={report['hello']}")
+            _darwin_xml_operations(stage_dir)
+            print(f"basic suite passed: {report['version']}, hello={report['hello']}, XML operations")
         except (darwin.DarwinError, macho.MachoError, InputError, PhaseError,
                 rust.RustError) as error:
             _fail(str(error))
@@ -750,7 +782,9 @@ def _package_inside(description: Target, commit: str) -> Path:
             "--features", "panic-unwind,backtrace,llvm-libunwind", "--target", description.triple,
             "-e", "normal,build", "--prefix", "none", "--format", "{p}",
         ], cwd=std_source, env=std_env)
-    licenses.verify_closure(rust_closure, std_closure, ROOT / "licenses")
+    expat_closure = rust.expat_closure(rust_root, description.triple, WORK / "tmp")
+    licenses.verify_closure({"rustls": rust_closure, "rust-std": std_closure, expat.PRODUCER: expat_closure},
+                            ROOT / "licenses")
     locked = [item for item in load_sources(SOURCES_LOCK)
               if item.target in ("all", description.triple) and item.role in ("source", "build-source")]
     locked.extend(bootstrap_inputs(load_bootstrap(BOOTSTRAP_LOCK), description.triple))
@@ -767,6 +801,7 @@ def _package_inside(description: Target, commit: str) -> Path:
         "flags": flags,
         "dependencies": {"native": (cmake_phase / "dependencies.md").read_text(),
                          "rustls": rust_closure.splitlines(), "rust_std": std_closure.splitlines(),
+                         "expat_parity": expat_closure.splitlines(),
                          "build_inputs": build_inputs},
         "build": {"mode": "qualification", "image": isolation["image_fingerprint"], "network": "none", "network_probe": "passed", "rust_wrapper": wrapper_info},
         "elf_audit": "passed",
