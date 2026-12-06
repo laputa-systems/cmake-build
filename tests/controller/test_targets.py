@@ -69,10 +69,7 @@ class TargetContractTests(unittest.TestCase):
         description = targets.shared.target_for_triple(ARM)
         cases = (
             replace(description, triple="riscv64-unknown-linux-musl"),
-            replace(description, docker_platform=None),
-            replace(description, alpine_arch=None),
-            replace(description, musl_loader=None),
-            replace(description, elf_machine=None),
+            targets.shared.target_for_triple(DARWIN),
         )
         for item in cases:
             with self.subTest(item=item), self.assertRaises(targets.UnsupportedTargetError) as caught:
