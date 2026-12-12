@@ -29,6 +29,9 @@ class RustError(Exception):
     pass
 
 
+GRAVIOLA_REVISION = "bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+
+
 def install_wrapper(source: Path, scratch: Path) -> Path:
     scratch.mkdir(parents=True, exist_ok=True)
     wrapper = scratch / "build-kache"
@@ -65,8 +68,11 @@ def _rust_environment() -> dict[str, str]:
 
 
 def _cargo_config(cargo_home: Path, vendored: Path) -> None:
+    graviola_url = "https://github.com/laputa-systems/graviola"
     (cargo_home / "config.toml").write_text(
         '[source.crates-io]\nreplace-with = "vendored-sources"\n'
+        f'[source."git+{graviola_url}?rev={GRAVIOLA_REVISION}"]\n'
+        f'git = "{graviola_url}"\nrev = "{GRAVIOLA_REVISION}"\nreplace-with = "vendored-sources"\n'
         '[source.vendored-sources]\ndirectory = ' + json.dumps(str(vendored / "vendor")) + '\n'
     )
 
