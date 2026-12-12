@@ -7,7 +7,7 @@ This is the single plan for this repository: all current and future work, and th
 - **State:** idle; the CMake distribution campaign is parked.
 - **In progress:** no slice; the qualified complete-tools prerelease was published.
 - **Last accepted release:** `40f84ae`, qualified on both native architectures; the current integration branch's green status is not recorded.
-- **Parked branches:** none named in the existing status.
+- **Parked branches:** `feat/fnd11-owned-expat` (FND11: CMake, CPack and CTest on the expat-parity producer; two wip commits, native qualification not run) and `fnd9/expat-cmake-proof` (the FND9 Expat staticlib candidate gate), both pushed 2026-12-12. FND11 is sequenced by the stuff roadmap.
 - **Parked work:** Laputa consumer proof needs separately authorized integration; locale assertions need locale data; CPU sampling needs a suitable profiler; ThinLTO measurements need auditable bitcode provenance.
 - **Next:** validate selected Laputa consumers when integration is authorized.
 - **Resume prompt:** “resume the roadmap” (“resume the campaign” means the same).
