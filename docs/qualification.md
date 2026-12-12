@@ -218,9 +218,9 @@ The selected upstream run executed 85 tests with no skips. Eighty-four passed. `
 
 ## Latest upstream subset: x86_64-unknown-linux-musl
 
-Executable SHA-256: `f53bd11fb5beb68320766184ef5705986bd9ad89ee5f5177b5cfa6042160d7fa`.
+Executable SHA-256: `0641deee59fb05562fcf288acf3d6985a068ce7677ae24ea1b2c55be29f8c120`.
 
-Executed 85 tests. 84 passed.
+Executed 91 tests. 90 passed.
 
 The following failures also occurred in the unmodified static-PIE baseline:
 

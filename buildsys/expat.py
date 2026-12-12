@@ -14,9 +14,11 @@ CRATE = "expat-capi"
 ARCHIVE = "libexpat_capi.a"
 HEADERS = ("expat.h", "expat_external.h")
 HEADER_DIRECTORY = Path("crates/expat-oracle/vendor/expat/lib")
-CARGO_PROFILE = {"CARGO_PROFILE_RELEASE_DEBUG": "0", "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1"}
+CARGO_PROFILE = {"CARGO_PROFILE_RELEASE_DEBUG": "0"}
 C_EXPAT_SYMBOLS = frozenset({"XmlPrologStateInit", "XmlInitEncoding", "XmlParseXmlDecl"})
 TOOLS = ("cmake", "ctest", "cpack")
+PARSERS = ("ctest", "cpack")
+PRODUCER_CRATES = frozenset({"expat", "expat_capi"})
 BUNDLED_SOURCE = Path("Utilities/cmexpat")
 
 
@@ -26,7 +28,7 @@ class ExpatError(Exception):
 
 def configure_options(prefix: Path) -> list[str]:
     return [
-        "-DCMAKE_USE_SYSTEM_EXPAT=ON",
+        "-DCMAKE_USE_SYSTEM_LIBRARY_EXPAT=ON",
         f"-DEXPAT_INCLUDE_DIR={prefix / 'include'}",
         f"-DEXPAT_LIBRARY={prefix / 'lib' / 'libexpat.a'}",
     ]
@@ -37,6 +39,27 @@ def remove_bundled(source: Path) -> None:
     if not (bundled / "lib" / "xmlparse.c").is_file():
         raise ExpatError(f"CMake source lacks the bundled C expat at {BUNDLED_SOURCE}")
     shutil.rmtree(bundled)
+
+
+def archive_members(ar: Path, archive: Path) -> set[str]:
+    try:
+        result = subprocess.run([str(ar), "t", str(archive)], capture_output=True, text=True, timeout=300, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ExpatError(f"cannot list members of {archive}: {error}") from error
+    if result.returncode:
+        raise ExpatError(f"cannot list members of {archive}: {result.stderr.strip()}")
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def check_shared_runtime(producer: set[str], rustls: set[str]) -> None:
+    foreign = sorted(member for member in producer - rustls
+                     if member.split(".")[0].split("-")[0] not in PRODUCER_CRATES)
+    if foreign:
+        raise ExpatError(f"{PRODUCER} and Rustls archives carry different Rust runtimes: {', '.join(foreign)}")
+
+
+def verify_shared_runtime(ar: Path, prefix: Path, rustls: Path) -> None:
+    check_shared_runtime(archive_members(ar, prefix / "lib" / "libexpat.a"), archive_members(ar, rustls))
 
 
 def defined_symbols(nm: Path, image: Path) -> set[str]:
@@ -57,9 +80,11 @@ def check_symbols(images: Mapping[str, set[str]]) -> None:
         c_expat = sorted(symbols & C_EXPAT_SYMBOLS)
         if c_expat:
             raise ExpatError(f"{name} contains C Expat symbols: {', '.join(c_expat)}")
-        if "XML_ParserCreate" not in symbols:
+        if "XML_ExpatVersionInfo" not in symbols:
+            raise ExpatError(f"{name} does not link an Expat library")
+        if name in PARSERS and "XML_ParserCreate" not in symbols:
             raise ExpatError(f"{name} does not link an Expat parser")
-        if not any("expat_capi" in symbol for symbol in symbols):
+        if "XML_ParserCreate" in symbols and not any("expat_capi" in symbol for symbol in symbols):
             raise ExpatError(f"{name} defines XML_ParserCreate without {PRODUCER} symbols")
 
 

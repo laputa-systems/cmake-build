@@ -57,6 +57,7 @@ def build(*, bootstrap: Path, prepared: Path, archive: Path, expat_prefix: Path,
             _run(["patch", "--batch", "--forward", "-p1", "-i", patch_file.name], cwd=source, env=env)
     try:
         expat.remove_bundled(source)
+        expat.verify_shared_runtime(tc / "bin/llvm-ar", expat_prefix, archive)
     except expat.ExpatError as error:
         raise CMakeBuildError(str(error)) from error
     evidence = directory / "link-evidence.cmake"

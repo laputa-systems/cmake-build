@@ -522,6 +522,7 @@ def build_cmake(
                 _run(["patch", "--batch", "--forward", "-p1", "-i", patch_file.name], cwd=source, env=env)
         try:
             expat.remove_bundled(source)
+            expat.verify_shared_runtime(toolchain_dir / "bin" / "llvm-ar", expat_prefix, rustls_archive)
         except expat.ExpatError as error:
             raise DarwinError(str(error)) from error
         rustls_root = rustls_archive.parents[3] / "source"

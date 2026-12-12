@@ -115,6 +115,71 @@ Qualification results, archive size and SHA-256 are detached because they are
 known only after the archive bytes exist. See [qualification](qualification.md)
 for the native test results and known differences from the reference.
 
+## Owned Expat
+
+CMake, CTest and CPack parse XML through
+[expat-parity](https://github.com/laputa-systems/expat-parity), the owned Rust
+Expat, instead of CMake's bundled `Utilities/cmexpat`. The pin is the
+`expat-parity-source` entry in `sources.lock.json`: the GitHub archive of commit
+`a34c6fb7b836cd098e325e8139358d55e0067c0a` (SHA-256
+`a2e0d029208ed29a1b4f3e1d63ffe91df6e4e9a0daa405b9d0528f89396b96d6`, 4729674
+bytes), the same commit python-build links into CPython's `pyexpat`.
+
+`fetch --vendor-in-container` vendors the producer's crates with the Rust
+standard library. The Linux build compiles the `expat-capi` staticlib with the
+same sealed, offline `-Zbuild-std` toolchain as Rustls; the macOS build compiles
+it with the pinned toolchain. Both Rust staticlibs bundle a Rust standard
+library, and the tools link both. The two copies must be the same build, or the
+link fails on duplicate runtime symbols such as `rust_eh_personality`. The
+producer is therefore built with Rustls's release profile, overriding only the
+producer workspace's `debug = 1`, and the build fails before configure when a
+`libexpat.a` member outside the `expat` and `expat_capi` crates is missing
+from `librustls_ffi.a`. The archive is installed as `lib/libexpat.a` with
+the producer's `expat.h` headers, and CMake is configured with
+`CMAKE_USE_SYSTEM_LIBRARY_EXPAT=ON`, `EXPAT_INCLUDE_DIR` and `EXPAT_LIBRARY`
+pointing at it. The per-library variable is required: CMake derives
+`CMAKE_USE_SYSTEM_EXPAT` from it and would otherwise force it off from
+`CMAKE_USE_SYSTEM_LIBRARIES=OFF`. `Utilities/cmexpat` is deleted from the patched source before configure, so
+a fallback to the bundled library cannot compile.
+
+`buildsys/expat.py` holds the checks, and the build fails when any of them does:
+
+- the installed archive must define `XML_ParserCreate` alongside `expat_capi`
+  symbols and none of the C Expat internals `XmlPrologStateInit`,
+  `XmlInitEncoding` and `XmlParseXmlDecl`;
+- the linked `cmake`, `ctest` and `cpack` images (`llvm-nm --defined-only`)
+  must contain none of those internals and must define `XML_ExpatVersionInfo`;
+  `ctest` and `cpack` must define `XML_ParserCreate`, and any image that does
+  must also carry `expat_capi` symbols. On Linux, `cmake` itself keeps only
+  `XML_ExpatVersionInfo` for its version report: its XML readers belong to the
+  Xcode and Visual Studio generators, which are not compiled there, and
+  `--gc-sections` drops the rest;
+- on Linux, each tool's link map must extract members of `libexpat.a` and must
+  not name `cmexpat`;
+- the dependency inventory requires `EXPAT::EXPAT` to reach exactly `cmake`,
+  `ctest` and `cpack`; a reappearing `cmexpat` target is unclassified and fails.
+
+The producer's crate closure is license-checked with Rustls and the standard
+library; its texts are under `licenses/expat-parity/`, and `artifact.json`
+records the closure under `expat_parity`.
+
+The `basic` suite runs `tests/acceptance/basic/xml_operations.py` against the
+staged distribution on every target. It covers the paths that parse XML:
+`cmake --version=json-v1` reporting the system Expat 2.10.0; CTest measurements
+written to `Test.xml` and JUnit; `ctest_submit` reading accepted, rejected and
+malformed CDash responses from a local server; Cobertura coverage, including a
+malformed file's error line; and the CPack IFW generator reading a `.qrc`
+resource file and patching `Updates.xml`. The `upstream` subset adds
+`CMakeLib` (`testXMLParser`), `CTestCoberturaCoverage`,
+`CTestJacocoCoverage` and the `ctest_submit`, `ctest_test`, `ctest_memcheck`
+and `CTestCommandLine` RunCMake tests. Test, JUnit, Xcode and Visual Studio
+project files and the CPack generators only write XML through `cmXMLWriter`,
+which does not use Expat.
+
+To move the pin, update the entry from the new archive's size and SHA-256,
+refresh `licenses/expat-parity/` from the producer's crate closure, and run the
+`basic` and `upstream` suites on each target.
+
 ## Trace a dependency fix
 
 For a Rustls source update, pin and verify the new `rustls-ffi-source` digest in
