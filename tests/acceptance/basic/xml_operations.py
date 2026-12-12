@@ -210,6 +210,8 @@ def check(prefix: Path, work: Path) -> None:
         dashboard(distribution, server)
     finally:
         server.shutdown()
+        thread.join()
+        server.server_close()
     cobertura(distribution)
     ifw(distribution)
 

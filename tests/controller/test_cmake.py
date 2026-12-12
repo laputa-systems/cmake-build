@@ -145,6 +145,7 @@ class CMakeBuildTests(unittest.TestCase):
                 patch.object(cmake.dependencies, "inventory", return_value="fixture report\n") as report,
                 patch.object(cmake.expat, "check_link_maps") as link_maps,
                 patch.object(cmake.expat, "verify_tools") as linked_tools,
+                patch.object(cmake.expat, "verify_shared_runtime") as shared_runtime,
                 patch.dict(os.environ, {"CFLAGS": "host-c", "CXXFLAGS": "host-cxx", "LDFLAGS": "host-ld"}),
                 patch.object(cmake.os, "process_cpu_count", return_value=None),
                 expected_error,
@@ -205,7 +206,7 @@ class CMakeBuildTests(unittest.TestCase):
                 "RUSTLS_VERSION": "0.16.2",
                 "RUSTLS_INCLUDE_DIR": str(root / "rustls/source/src"),
                 "RUSTLS_LIBRARY": str(archive),
-                "CMAKE_USE_SYSTEM_EXPAT": "ON",
+                "CMAKE_USE_SYSTEM_LIBRARY_EXPAT": "ON",
                 "EXPAT_INCLUDE_DIR": str(expat_prefix / "include"),
                 "EXPAT_LIBRARY": str(expat_prefix / "lib/libexpat.a"),
                 "CMAKE_C_STANDARD_LIBRARIES": libraries,
@@ -275,6 +276,7 @@ class CMakeBuildTests(unittest.TestCase):
                     call(binary / program, description, tools / "bin") for program in ("cmake", "ctest", "cpack")
                 ])
                 link_maps.assert_called_once_with(build_tree)
+                shared_runtime.assert_called_once_with(tools / "bin/llvm-ar", expat_prefix, archive)
                 linked_tools.assert_called_once_with(tools / "bin/llvm-nm", binary)
                 report.assert_called_once_with(source, graph, build_tree / "cmake.map", "4.4.5", "0.16.2", "0.0.1-fixture")
                 self.assertIn("dependencies.md", {path.name for path in output.iterdir()})
