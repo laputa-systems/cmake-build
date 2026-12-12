@@ -40,9 +40,9 @@ lint`, and the `buildlib-wheel` input in `sources.lock.json` for everything that
 runs `build.py`. A controller test keeps the two pins equal.
 
 `make` runs the controller through the vendored `bootstrap/buildlib-run`, which
-provisions the pinned CPython and the wheel. The offline Alpine builder
-containers (Python 3.14) and the benchmark runtime cannot run that shim; they
-run `python3 build.py` with `PYTHONPATH=/src`, so `buildsys` admits the wheel
+provisions the pinned CPython and the wheel. The offline fleet Alpine builder uses owned CPython and CMake. Its `bootstrap_cmake_version` lock entry
+is the expected version of the installed CMake executable. The builder
+and the benchmark runtime run `python3 build.py` with `PYTHONPATH=/src`, so `buildsys` admits the wheel
 from `.work/cache`. It verifies the cache object by size and SHA-256 and, when it
 is missing, asks the shim for its already-verified copy rather than downloading
 a second one (`buildsys/buildlib_wheel.py`). `fetch` and the shim both populate
