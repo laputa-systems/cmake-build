@@ -34,7 +34,7 @@ jobs:
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/native-setup
+      - uses: $/.github/actions/native-setup
         with:
           target: aarch64-unknown-linux-musl
           jaq: jaq-aarch64

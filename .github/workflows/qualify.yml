@@ -39,7 +39,7 @@ jobs:
         with:
           tools: cpython jaq
           lock: .github/tools.lock.json
-      - uses: ./.github/actions/native-setup
+      - uses: $/.github/actions/native-setup
         if: matrix.target != 'aarch64-apple-darwin'
         with:
           target: ${{ matrix.target }}
