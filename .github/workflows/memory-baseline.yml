@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/native-setup
+      - uses: $/.github/actions/native-setup
         with:
           target: ${{ matrix.target }}
           jaq: ${{ matrix.jaq }}
