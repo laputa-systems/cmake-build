@@ -4,6 +4,8 @@ This is the single plan for this repository: all current and future work, and th
 
 ## Status
 
+**Owner decision, 2026-12-16: keep parked, maintenance only.** Maintain the qualified distribution for real consumers. Do not resume Expat replacement or other internal modernization solely for dependency ownership; FND11 requires a named consumer need and bounded qualification. Existing branches and evidence stay preserved.
+
 - **State:** idle; the CMake distribution campaign is parked.
 - **In progress:** no slice; the qualified complete-tools prerelease was published.
 - **Last accepted release:** `40f84ae`, qualified on both native architectures; the current integration branch's green status is not recorded.
