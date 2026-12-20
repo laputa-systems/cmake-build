@@ -26,7 +26,7 @@ python-platform = "linux"
 
 [tool.ty.rules]
 missing-type-argument = "error"
-unsound-return-statement = "error"
+unsound-return = "error"
 unused-ignore-comment = "error"
 
 [[tool.uv.index]]
