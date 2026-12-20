@@ -28,7 +28,7 @@ jobs:
           kache: kache-x86_64-unknown-linux-musl
       - name: Verify reproduction with host Git
         run: make reproduction-git-test
-      - uses: laputa-systems/buildlib/setup@v0.15.0
+      - uses: laputa-systems/buildlib/setup@v0.16.1
         with:
           tools: cpython
           lock: .github/tools.lock.json
