@@ -107,7 +107,7 @@ own metadata records source commit `5dab4da9eb7e108ce4d2b476d38aa79e5532f898`,
 build image fingerprint `d533d94a89e1837452a1d7a50c2557ebda607367082c95d7e6dfbc348da31643`,
 network `none`, network probe `passed`, rustls-graviola 0.4.0 and graviola
 0.4.5 from the CMake-side pinned revision
-`bbb6286c5bd312411a79feb165232b0b3a6b19fa`.
+`51f45d4c689c82ee990b4e6eb479c447f645ad6c`.
 
 ## Reproduction shape
 
