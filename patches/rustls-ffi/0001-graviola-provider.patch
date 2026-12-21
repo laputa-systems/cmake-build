@@ -9,7 +9,7 @@ index 4f25e1b..0e6709f 100644
 +[[package]]
 +name = "graviola"
 +version = "0.4.5"
-+source = "git+https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
++source = "git+https://github.com/laputa-systems/graviola?rev=51f45d4c689c82ee990b4e6eb479c447f645ad6c#51f45d4c689c82ee990b4e6eb479c447f645ad6c"
 +dependencies = [
 + "cfg-if",
 + "getrandom 0.4.3",
@@ -31,7 +31,7 @@ index 4f25e1b..0e6709f 100644
 +[[package]]
 +name = "rustls-graviola"
 +version = "0.4.0"
-+source = "git+https://github.com/laputa-systems/graviola?rev=bbb6286c5bd312411a79feb165232b0b3a6b19fa#bbb6286c5bd312411a79feb165232b0b3a6b19fa"
++source = "git+https://github.com/laputa-systems/graviola?rev=51f45d4c689c82ee990b4e6eb479c447f645ad6c#51f45d4c689c82ee990b4e6eb479c447f645ad6c"
 +dependencies = [
 + "graviola",
 + "rustls",
@@ -62,8 +62,8 @@ index 1e554e7..00630f6 100644
 +optional = true
 +
 +[patch.crates-io]
-+graviola = { git = "https://github.com/laputa-systems/graviola", rev = "bbb6286c5bd312411a79feb165232b0b3a6b19fa" }
-+rustls-graviola = { git = "https://github.com/laputa-systems/graviola", rev = "bbb6286c5bd312411a79feb165232b0b3a6b19fa" }
++graviola = { git = "https://github.com/laputa-systems/graviola", rev = "51f45d4c689c82ee990b4e6eb479c447f645ad6c" }
++rustls-graviola = { git = "https://github.com/laputa-systems/graviola", rev = "51f45d4c689c82ee990b4e6eb479c447f645ad6c" }
 +
  [dependencies.webpki]
  version = "0.103"

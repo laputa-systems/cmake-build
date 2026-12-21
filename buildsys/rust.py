@@ -29,7 +29,7 @@ class RustError(Exception):
     pass
 
 
-GRAVIOLA_REVISION = "bbb6286c5bd312411a79feb165232b0b3a6b19fa"
+GRAVIOLA_REVISION = "51f45d4c689c82ee990b4e6eb479c447f645ad6c"
 
 
 def install_wrapper(source: Path, scratch: Path) -> Path:
