@@ -74,7 +74,17 @@ export proc file_sha256(path: Path) -> Result[Str, Error] {
 ## A compiler for building peak-measurement fixtures on this host.
 export type MeasurementCompiler = {clang: Path, target: targets_lib.Target?, sysroot: Path?}
 
-## Choose the pinned toolchain when prepared, otherwise the host C compiler.
+proc runs_here(compiler: Path) -> Bool {
+  let command = [compiler.display(), "--version"]
+  let started = try run.capture --text @command
+  match started {
+    Ok(ran) => ran.status.ok
+    Err(_) => false
+  }
+}
+
+## Choose the pinned toolchain when it is prepared and runs on this host, otherwise the host C compiler. The pinned
+## clang needs musl's loader, so a glibc host that restored the prepared phase from a cache cannot start it.
 export proc measurement_compiler() -> Result[MeasurementCompiler, Error] {
   let root = repo_root()?
   match targets_lib.native_target() {
@@ -82,7 +92,7 @@ export proc measurement_compiler() -> Result[MeasurementCompiler, Error] {
       let prepared = root / ".work/build" / description.triple / "phases/prepare"
       let clang = prepared / "toolchain/bin/clang"
       let sysroot = prepared / "sysroot"
-      if common.is_file(clang) and common.is_dir(sysroot) {
+      if common.is_file(clang) and common.is_dir(sysroot) and runs_here(clang) {
         return Ok(MeasurementCompiler(clang:, target: description, sysroot:))
       }
     }
