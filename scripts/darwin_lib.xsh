@@ -12,7 +12,6 @@ use package_lib
 use phases_lib
 use regex
 use rust_lib
-use shlex
 use targets_lib
 use time
 use toolchain_lib
@@ -225,7 +224,7 @@ proc toolchain_file(toolchain: Path, sdk_root: Map[Any], target: targets_lib.Tar
   }
   var compile_flags_list = target.cpu_cflags
   compile_flags_list += ["-fstack-protector-strong"]
-  let compile_flags = shlex.join(compile_flags_list)
+  let compile_flags = common.shell_join(compile_flags_list)
   let clang_path = (binaries / "clang").display()
   let clangxx_path = (binaries / "clang++").display()
   let ar_path = (binaries / "llvm-ar").display()

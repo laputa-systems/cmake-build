@@ -3,7 +3,6 @@
 use benchmark_lib
 use common
 use targets_lib
-use shlex
 use time
 
 let root = common.root()?
@@ -45,7 +44,7 @@ match parse(args) {
     let list_only = match options.get("list") ?? null { flag is Bool => flag, else => false }
     if list_only {
       for workload in benchmark_lib.bench_workloads() {
-        let command_text = shlex.join(workload.command)
+        let command_text = common.shell_join(workload.command)
         print f"{workload.name}: {workload.tier}; area={workload.area}; {workload.purpose}; estimated {workload.cost}; {command_text}"
       }
       exit 0
@@ -68,7 +67,7 @@ match parse(args) {
       if workload.name == "release-matrix" and target != null {
         command += ["--target", target ?? ""]
       }
-      print f"{workload.name}: {shlex.join(command)}"
+      print f"{workload.name}: {common.shell_join(command)}"
       chosen += [workload]
     }
     let dry_run = match options.get("dry_run") ?? null { flag is Bool => flag, else => false }

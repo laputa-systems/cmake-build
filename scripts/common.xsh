@@ -562,7 +562,9 @@ export proc reraise(marker: Path) [fs, process, error] -> Result[Unit, Error] {
   unix.exec(process.command_argv("kill", ["kill", "-s", signal, f"{process.current_pid()?}"]))
 }
 
-## Check whether a command had a heredoc-free shell-joined word list; join for display.
+## Join words for a shell or a CMake flag variable. Words with `=` stay bare:
+## CMake strips the outer quotes from a value that starts and ends with one, which
+## merges the flags between them. `shlex.join` quotes those words.
 export pure shell_join(words: List[Str]) -> Str {
   var parts: List[Str] = []
   for word in words {

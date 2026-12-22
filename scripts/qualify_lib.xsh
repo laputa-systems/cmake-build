@@ -8,7 +8,6 @@ use locks
 use phases_lib
 use regex
 use sandbox_lib
-use shlex
 use targets_lib
 use toolchain_lib
 
@@ -423,8 +422,8 @@ export proc upstream_qualify(root: Path, phase: Path, image: Str, target: target
     env_list += [env_var(entry.key, entry.value)]
   }
   env_list += [
-    env_var("CFLAGS", shlex.join(toolchain_lib.flags(target, base / "sysroot"))),
-    env_var("CXXFLAGS", shlex.join(toolchain_lib.cxx_flags(target, base / "sysroot"))),
+    env_var("CFLAGS", common.shell_join(toolchain_lib.flags(target, base / "sysroot"))),
+    env_var("CXXFLAGS", common.shell_join(toolchain_lib.cxx_flags(target, base / "sysroot"))),
     env_var("PATH", f"{base}/toolchain/bin:/src/.work/build/{target.triple}/phases/bootstrap/ninja-build:/usr/bin:/bin"),
     env_var("CMAKE_BUILD_PARALLEL_LEVEL", "8"),
     env_var("TMPDIR", "/qualification/tmp"),

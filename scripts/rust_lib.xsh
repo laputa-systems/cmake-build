@@ -6,7 +6,6 @@ use inputs_lib
 use locks
 use phases_lib
 use sandbox_lib
-use shlex
 use targets_lib
 use toml
 use toolchain_lib
@@ -359,7 +358,7 @@ export proc build_static(
   inputs = inputs.set("tools", phase_digest(tools)?)
   inputs = inputs.set("vendor", phase_digest(vendored)?)
   inputs = inputs.set("prepare", phase_digest(prepared)?)
-  inputs = inputs.set("image", sandbox_lib.locked_image_fingerprint(root, target)?)
+  inputs = inputs.set("image", sandbox_lib.locked_image_fingerprint(common.root()?, target)?)
   inputs = inputs.set("kache", wrapper_identity(kache)?)
   inputs = inputs.set("implementation", module_digest("rust_lib.xsh")?)
   let phases = phases_lib.PhaseCache(root: root / "phases")
@@ -569,7 +568,7 @@ export proc check_host_vendored(
   let rustc = temporary / "rustc"
   var launcher_command = launcher
   launcher_command += [(tools / "bin/rustc").display()]
-  rustc.write("#!/bin/sh\nexec " + shlex.join(launcher_command) + " \"$@\"\n")?
+  rustc.write("#!/bin/sh\nexec " + common.shell_join(launcher_command) + " \"$@\"\n")?
   rustc.chmod(0o755)?
   let cargo_home = temporary / "cargo"
   cargo_home.mkdir()?
@@ -640,7 +639,7 @@ proc tls_client_action(directory: Path, context: Any) -> Result[Unit, Error] {
   let src_utilities = (source_root / "Utilities").display()
   let boot_utilities = (ctx.bootstrap / "bootstrap/Utilities").display()
   includes_list += [f"-I{src_utilities}", f"-I{boot_utilities}"]
-  let includes = shlex.join(includes_list)
+  let includes = common.shell_join(includes_list)
   let staticlib = parent_n(ctx.archive, 4)
   let rustls_version = toml_package_version(staticlib / "source/Cargo.toml")?
   let tc_clang = (ctx.tc / "bin/clang").display()
@@ -689,7 +688,7 @@ export proc build_client(
   var inputs: Map[Str] = {}
   inputs = inputs.set("prepare", phase_digest(prepared)?)
   inputs = inputs.set("source", source.sha256)
-  inputs = inputs.set("image", sandbox_lib.locked_image_fingerprint(root, target)?)
+  inputs = inputs.set("image", sandbox_lib.locked_image_fingerprint(common.root()?, target)?)
   inputs = inputs.set("toolchain", module_digest("toolchain_lib.xsh")?)
   inputs = inputs.set("implementation", module_digest("rust_lib.xsh")?)
   var base_env = env_map
@@ -697,9 +696,9 @@ export proc build_client(
     base_env = common.environment_set(base_env, entry.key, entry.value)
   }
   base_env = common.environment_set(base_env, "TMPDIR", scratch.display())
-  base_env = common.environment_set(base_env, "CFLAGS", shlex.join(toolchain_lib.flags(target, sysroot)))
-  base_env = common.environment_set(base_env, "CXXFLAGS", shlex.join(toolchain_lib.cxx_flags(target, sysroot)))
-  base_env = common.environment_set(base_env, "LDFLAGS", shlex.join(toolchain_lib.flags(target, sysroot)))
+  base_env = common.environment_set(base_env, "CFLAGS", common.shell_join(toolchain_lib.flags(target, sysroot)))
+  base_env = common.environment_set(base_env, "CXXFLAGS", common.shell_join(toolchain_lib.cxx_flags(target, sysroot)))
+  base_env = common.environment_set(base_env, "LDFLAGS", common.shell_join(toolchain_lib.flags(target, sysroot)))
   let jobs = if cpu.count() > 0 { cpu.count() } else { 1 }
   let bootstrap_context = TlsBootstrapContext(cache:, source:, sysroot:, env_map: base_env, jobs:)
   let bootstrap_action: phases_lib.PhaseAction = tls_bootstrap_action

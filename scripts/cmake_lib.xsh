@@ -6,7 +6,6 @@ use hashing
 use inputs_lib
 use regex
 use rust_lib
-use shlex
 use targets_lib
 use toolchain_lib
 
@@ -54,9 +53,9 @@ export proc bootstrap_build(
   for entry in toolchain_lib.environment(tc, target) {
     env_map = common.environment_set(env_map, entry.key, entry.value)
   }
-  env_map = common.environment_set(env_map, "CFLAGS", shlex.join(flag_list))
-  env_map = common.environment_set(env_map, "CXXFLAGS", shlex.join(toolchain_lib.cxx_flags(target, sysroot)))
-  env_map = common.environment_set(env_map, "LDFLAGS", shlex.join(flag_list))
+  env_map = common.environment_set(env_map, "CFLAGS", common.shell_join(flag_list))
+  env_map = common.environment_set(env_map, "CXXFLAGS", common.shell_join(toolchain_lib.cxx_flags(target, sysroot)))
+  env_map = common.environment_set(env_map, "LDFLAGS", common.shell_join(flag_list))
   let version_output = rust_lib.rust_run([cmake.display(), "--version"], directory, env_map)?
   let version_lines = version_output.split(separator: "\n")
   let first = if version_lines.len() > 0 { version_lines[0] } else { "missing" }
@@ -68,7 +67,7 @@ export proc bootstrap_build(
   let samurai = bootstrap_source(samurai_archive, directory / "samurai")?
   var cc_command: List[Str] = [(tc / "bin/clang").display()]
   cc_command += flag_list
-  let cc_value = shlex.join(cc_command)
+  let cc_value = common.shell_join(cc_command)
   let _ = rust_lib.rust_run(["make", f"-j{jobs}", f"CC={cc_value}"], samurai, env_map)?
   let source = bootstrap_source(cmake_archive, directory / "source")?
   let _ = source
@@ -88,8 +87,8 @@ export proc bootstrap_build(
   let readelf_path = (bin / "llvm-readelf").display()
   let linker_path = (bin / "ld.lld").display()
   let sysroot_text = sysroot.display()
-  let c_flags_text = shlex.join(c_init)
-  let cxx_flags_text = shlex.join(cxx_init)
+  let c_flags_text = common.shell_join(c_init)
+  let cxx_flags_text = common.shell_join(cxx_init)
   let text = concatenate_lines([
     f"set(CMAKE_C_COMPILER \"{clang_path}\")",
     f"set(CMAKE_CXX_COMPILER \"{clangxx_path}\")",
@@ -233,7 +232,7 @@ export proc build_cmake(
   let runtime = applet.current_exe()?
   let root = common.root()?
   var launcher_argv: List[Str] = [runtime.display(), (root / "scripts/elf_prelink.xsh").display(), (tc / "bin").display()]
-  let launcher = shlex.join(launcher_argv)
+  let launcher = common.shell_join(launcher_argv)
   let evidence = directory / "link-evidence.cmake"
   let evidence_text = r"""function(cmake_build_link_evidence)
   foreach(tool cmake ctest cpack)
@@ -256,7 +255,7 @@ endif()
   let tc_lib = (tc / "lib").display()
   let standard_libraries = f"-L{tc_lib} -lunwind -ldl -lm -lpthread"
   let source_text = source.display()
-  let release_flags = shlex.join(["-O3", "-DNDEBUG", f"-ffile-prefix-map={source_text}=/usr/src/cmake"])
+  let release_flags = common.shell_join(["-O3", "-DNDEBUG", f"-ffile-prefix-map={source_text}=/usr/src/cmake"])
   let rustls_include = parent_n(archive_path, 4) / "source/src"
   var command: List[Str] = [
     cmake.display(), f"--graphviz={graph.display()}", "-S", source_text, "-B", build_tree.display(),
@@ -299,10 +298,10 @@ endif()
     executable_link += ["-static-pie", "-Wl,-z,relro,-z,now,-z,noexecstack"]
     command += [
       f"-DCMAKE_C_COMPILER_LAUNCHER={kache.display()}", f"-DCMAKE_CXX_COMPILER_LAUNCHER={kache.display()}",
-      f"-DCMAKE_C_FLAGS={shlex.join(c_flags)}", f"-DCMAKE_CXX_FLAGS={shlex.join(cxx_flags)}",
-      f"-DCMAKE_EXE_LINKER_FLAGS={shlex.join(executable_link)}",
-      f"-DCMAKE_SHARED_LINKER_FLAGS={shlex.join(link_driver)}",
-      f"-DCMAKE_MODULE_LINKER_FLAGS={shlex.join(link_driver)}",
+      f"-DCMAKE_C_FLAGS={common.shell_join(c_flags)}", f"-DCMAKE_CXX_FLAGS={common.shell_join(cxx_flags)}",
+      f"-DCMAKE_EXE_LINKER_FLAGS={common.shell_join(executable_link)}",
+      f"-DCMAKE_SHARED_LINKER_FLAGS={common.shell_join(link_driver)}",
+      f"-DCMAKE_MODULE_LINKER_FLAGS={common.shell_join(link_driver)}",
     ]
   } else if mode != "qualification" {
     fail f"unsupported build mode: {mode}"

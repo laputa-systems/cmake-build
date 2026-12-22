@@ -7,7 +7,6 @@ use locks
 use package_lib
 use phases_lib
 use sandbox_lib
-use shlex
 use targets_lib
 use time
 use toolchain_lib

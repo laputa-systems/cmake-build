@@ -4,7 +4,6 @@ use archive
 use cmake_lib
 use common
 use inputs_lib
-use shlex
 use support
 use targets_lib
 
@@ -126,6 +125,11 @@ test targets_preserve_architecture_and_cpu_baselines {
   assert native.triple in targets_lib.TRIPLES, native.triple
 }
 
+test flag_values_do_not_start_and_end_with_quotes {
+  assert common.shell_join(["-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libunwind"]) == "-fuse-ld=lld --rtlib=compiler-rt --unwindlib=libunwind", "flags"
+  assert common.shell_join(["--sysroot=/a b", "", "it's"]) == r"""'--sysroot=/a b' '' 'it'"'"'s'""", "quoting"
+}
+
 test bootstrap_build_command_and_toolchain_file { |ctx|
   let scratch = support.scratch(ctx, "bootstrap")?
   let directory = scratch / "bootstrap"
@@ -184,15 +188,15 @@ test bootstrap_build_command_and_toolchain_file { |ctx|
   let _ = log_contains(log, "TARGET=aarch64-unknown-linux-musl", "TARGET")?
   let flag_list = ["--target=aarch64-unknown-linux-musl", f"--sysroot={sysroot.display()}", "-march=armv8-a+crypto", "-fuse-ld=lld", "--rtlib=compiler-rt", "--unwindlib=libunwind"]
   let cxx_list = flag_list + ["-stdlib=libc++"]
-  let c_flags = shlex.join(flag_list)
-  let cxx_flags = shlex.join(cxx_list)
+  let c_flags = common.shell_join(flag_list)
+  let cxx_flags = common.shell_join(cxx_list)
   let _ = log_contains(log, f"CFLAGS={c_flags}", "CFLAGS")?
   let _ = log_contains(log, f"CXXFLAGS={cxx_flags}", "CXXFLAGS")?
   let _ = log_contains(log, f"LDFLAGS={c_flags}", "LDFLAGS")?
   let sysroot_text = sysroot.display()
   let hardening = ["-fstack-protector-strong", "-fstack-clash-protection"]
-  let c_init = shlex.join(flag_list + hardening)
-  let cxx_init = shlex.join(cxx_list + hardening)
+  let c_init = common.shell_join(flag_list + hardening)
+  let cxx_init = common.shell_join(cxx_list + hardening)
   let expected = [
     f"set(CMAKE_C_COMPILER \"{clang_path}\")",
     f"set(CMAKE_CXX_COMPILER \"{clangxx_path}\")",
