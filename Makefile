@@ -1,75 +1,79 @@
-PYTHON ?= sh bootstrap/buildlib-run --
+export TMPDIR := $(CURDIR)/.work/tmp
+XSH ?= sh bootstrap/buildlib-tasks
+XSHT ?= sh bootstrap/xsht
 TARGET ?=
 TARGET_ARG = $(if $(TARGET),--target $(TARGET))
 TEST_CI_TARGET = x86_64-unknown-linux-musl
 TEST_CI_PATH = /src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-.PHONY: test test-native test-ci coverage build verify lint clean fetch package repro controller-test reproduction-git-test setup
+.PHONY: test test-native test-ci build verify lint clean fetch package repro controller-test reproduction-git-test setup bench bench-check bench-list
 
 setup:
 	sh scripts/setup-dev
 
 fetch:
-	$(PYTHON) build.py fetch $(TARGET_ARG)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) build.xsh fetch $(TARGET_ARG)
 
 build:
-	$(PYTHON) build.py build $(TARGET_ARG)
-	$(PYTHON) build.py package $(TARGET_ARG)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) build.xsh build $(TARGET_ARG)
+	$(XSH) build.xsh package $(TARGET_ARG)
 
 package:
-	$(PYTHON) build.py package $(TARGET_ARG)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) build.xsh package $(TARGET_ARG)
 
 verify:
-	$(PYTHON) build.py qualify $(TARGET_ARG)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) build.xsh qualify $(TARGET_ARG)
 
 repro:
-	$(PYTHON) build.py reproduce $(TARGET_ARG)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) build.xsh reproduce $(TARGET_ARG)
 
 controller-test:
-	$(PYTHON) build.py controller-test --scope portable
+	mkdir -p "$(TMPDIR)"
+	$(XSHT) test $(TARGET_ARG)
 
 test-native:
-	$(PYTHON) build.py controller-test --scope native
+	mkdir -p "$(TMPDIR)"
+	$(XSHT) test native
 
 lint:
-	uv run --frozen ruff check .
-	uv run --frozen ty check
+	mkdir -p "$(TMPDIR)"
+	$(XSHT) check build.xsh scripts tests
 
 clean:
 	@for parent in ./.work; do \
 	  if test -L "$$parent"; then printf '%s\n' "make clean: $$parent must be a local directory" >&2; exit 1; fi; \
 	done
-	@for artifact in ./.ruff_cache ./.work/build ./.work/rust ./.work/phases; do \
+	@for artifact in ./.work/build ./.work/rust ./.work/phases; do \
 	  if test -L "$$artifact" || { test -e "$$artifact" && ! test -d "$$artifact"; }; then \
 	    printf '%s\n' "make clean: $$artifact must be a local build directory" >&2; exit 1; \
 	  fi; \
 	done
-	rm -rf -- ./.ruff_cache ./.work/build ./.work/rust ./.work/phases
+	rm -rf -- ./.work/build ./.work/rust ./.work/phases ./.ruff_cache
 
-test: controller-test reproduction-git-test
+test: controller-test
 
 reproduction-git-test:
-	mkdir -p .work/tmp
-	TMPDIR="$(CURDIR)/.work/tmp" PYTHONPATH="$(CURDIR)" $(PYTHON) -m unittest discover -s tests/host -p test_reproduction_git.py
-
-coverage:
-	$(PYTHON) -m scripts.controller_coverage "$(TARGET)"
-
-test-ci:
-	mkdir -p .work/tmp
-	image=$$(python3 -c 'import build; target = build.describe_target("$(TEST_CI_TARGET)"); print(build.sandbox.image_tag(build.load_bootstrap(build.BOOTSTRAP_LOCK), target, build.DOCKERFILE))') && \
-	platform=$$(python3 -c 'import build; print(build.describe_target("$(TEST_CI_TARGET)").docker_platform)') && \
-	docker run --rm --network none --platform "$$platform" --user "$$(id -u):$$(id -g)" --workdir /src \
-	  --volume "$(CURDIR):/src:rw" --env TMPDIR=/src/.work/tmp --env PYTHONPATH=/src --env PATH=$(TEST_CI_PATH) \
-	  "$$image" timeout 300 python3 build.py controller-test
-
-.PHONY: bench bench-check bench-list
+	mkdir -p "$(TMPDIR)"
+	$(XSHT) test reproduction
 
 bench:
-	$(PYTHON) -m buildsys.bench $(BENCH_ARGS)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) scripts/bench.xsh $(BENCH_ARGS)
 
 bench-check:
-	$(PYTHON) -m buildsys.bench --check $(BENCH_ARGS)
+	mkdir -p "$(TMPDIR)"
+	$(XSH) scripts/bench.xsh --check $(BENCH_ARGS)
 
 bench-list:
-	$(PYTHON) -m buildsys.bench --list
+	mkdir -p "$(TMPDIR)"
+	$(XSH) scripts/bench.xsh --list
+
+test-ci:
+	mkdir -p "$(TMPDIR)"
+	$(XSH) build.xsh doctor --target $(TEST_CI_TARGET)
+	$(XSHT) test
