@@ -45,8 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           command -v strace
-          image=$(python3 -c 'from pathlib import Path; from buildsys import sandbox; from buildsys.inputs import load_bootstrap; from buildsys.targets import target; import sys; p=Path.cwd(); print(sandbox.image_tag(load_bootstrap(p/"bootstrap.lock.json"), target(sys.argv[1]), p/"docker/builder.Dockerfile"))' "$TARGET")
-          docker run --rm --network none -v "$PWD:/src:ro" -v "$PWD/.work/tmp:/src/.work/tmp:rw" -w /src -e TMPDIR=/src/.work/tmp -e PYTHONDONTWRITEBYTECODE=1 "$image" python3 build.py controller-test -k benchmark_process
+          sh bootstrap/xsht test benchmark_process
           gh run view 42828105487 --json headSha,conclusion > .work/run.json
           jaq -e '.headSha == "58313acce6f94f216eeeaf4ff2d9ec274b201485" and .conclusion == "success"' .work/run.json > /dev/null
           gh run download 42828105487 --name "cmake-prerelease-$TARGET" --dir .work/tmp/baseline
@@ -61,7 +60,7 @@ jobs:
           mkdir -p "$generation"
           cp "$archive" "$generation/artifact.tar.xz"
           cp "$results" "$generation/results.json"
-          python3 -c 'from pathlib import Path; from buildsys.inputs import safe_extract; from buildsys.package import inspect; import sys; p = Path(sys.argv[1]); metadata = inspect(p / "artifact.tar.xz"); (metadata["source"]["commit"] == "58313acce6f94f216eeeaf4ff2d9ec274b201485" and metadata["target"]["triple"] == sys.argv[2] and metadata["build"]["mode"] == "qualification") or sys.exit("baseline metadata does not match"); safe_extract(p / "artifact.tar.xz", p / "tree")' "$generation" "$TARGET"
+          sh bootstrap/buildlib-tasks scripts/ci_tool.xsh baseline-check "$generation" "$TARGET" 58313acce6f94f216eeeaf4ff2d9ec274b201485
           ln -s "$sha/tree" ".work/generations/$TARGET/active"
       - name: Build the unmodified reference and measure five repetitions
         env:
@@ -69,12 +68,12 @@ jobs:
         run: |
           set -euo pipefail
           export TMPDIR="$PWD/.work/tmp"
-          python3 build.py test --target "$TARGET" --suite upstream
+          sh bootstrap/buildlib-tasks build.xsh test --target "$TARGET" --suite upstream
           old_sizes=$(git show 96080878936ec2f79d8b17ee888d8d66cf6563cc:release-budgets.json | jaq -c --arg target "$TARGET" '.targets[$target].metrics | {archive_bytes, executable_bytes, unpacked_bytes}')
           jaq --arg target "$TARGET" --argjson sizes "$old_sizes" '.targets[$target].metrics += $sizes' release-budgets.json > .work/tmp/baseline-budgets.json
           mv .work/tmp/baseline-budgets.json release-budgets.json
-          python3 build.py benchmark --target "$TARGET"
-          scope=$(python3 -c 'from buildsys.budgets import RSS_SCOPE; print(RSS_SCOPE)')
+          sh bootstrap/buildlib-tasks build.xsh benchmark --target "$TARGET"
+          scope=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh rss-scope)
           jaq -e --arg target "$TARGET" --arg scope "$scope" '.targets[$target].memory_status == "measured" and .targets[$target].rss_scope == $scope and .targets[$target].memory_repetitions == 5' release-budgets.json > /dev/null
       - uses: actions/upload-artifact@v7.0.2
         with:

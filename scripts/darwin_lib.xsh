@@ -497,7 +497,7 @@ export proc build_rustls(
   Ok(result.directory / "target" / target.triple / "release/librustls_ffi.a")
 }
 
-type DarwinBootstrapContext = {cache: inputs_lib.Cache, ninja: locks.Input, root: Path}
+type DarwinBootstrapContext = {cache: inputs_lib.Cache, ninja: locks.Input, root: Path, prepared: Path}
 
 proc darwin_bootstrap_action(directory: Path, context: Any) -> Result[Unit, Error] {
   let ctx = match context {
@@ -509,8 +509,22 @@ proc darwin_bootstrap_action(directory: Path, context: Any) -> Result[Unit, Erro
   if entries.len() != 1 or !common.is_dir(entries[0].path) {
     fail "ninja source has an invalid layout"
   }
-  let _ = rust_lib.rust_run(["python3", "configure.py", "--bootstrap"], entries[0].path, common.current_environment()?)?
-  let binary = entries[0].path / "ninja"
+  let bootstrap_record = match json.decode((ctx.prepared / "bootstrap-cmake.json").read_text()?) {
+    Ok(value) => value.require(Map[Any])?,
+    Err(failure) => { fail failure.message }
+  }
+  let cmake_path = match bootstrap_record.get("path") ?? null { text is Str => text, else => "" }
+  if cmake_path == "" or !common.is_file(Path(cmake_path)) {
+    fail "prepared bootstrap CMake is missing"
+  }
+  let build = directory / "ninja-build"
+  let env_map = common.current_environment()?
+  let _ = rust_lib.rust_run([cmake_path, "-S", entries[0].path.display(), "-B", build.display(),
+    "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF"], directory, env_map)?
+  let jobs = cpu.count()
+  let parallel = if jobs > 0 { jobs } else { 1 }
+  let _ = rust_lib.rust_run([cmake_path, "--build", build.display(), "--parallel", f"{parallel}"], directory, env_map)?
+  let binary = build / "ninja"
   if !common.is_file(binary) {
     fail "ninja bootstrap did not produce a binary"
   }
@@ -544,7 +558,7 @@ export proc bootstrap(
   inputs = inputs.set("ninja", ninja.sha256)
   inputs = inputs.set("controller", controller_digest(root)?)
   let phases = phases_lib.PhaseCache(root: phases_root(root, target))
-  let context = DarwinBootstrapContext(cache:, ninja:, root:)
+  let context = DarwinBootstrapContext(cache:, ninja:, root:, prepared:)
   let action: phases_lib.PhaseAction = darwin_bootstrap_action
   let result = phases_lib.phase_run(phases, "bootstrap", inputs, context, action)?
   let state = if result.reused { "reused" } else { "built" }

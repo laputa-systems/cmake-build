@@ -55,16 +55,7 @@ The [PIE-relative instruction-pointer counts](llvm-reconfigure-relative-ips.tsv)
 contain one hexadecimal address and its sample count per line. Their counts sum
 to 8,386. They can be symbolized with the executable above and
 `llvm-symbolizer --obj=<cmake> --no-inlines`. The sampler, container launcher,
-and workload wrapper used for this run are in this directory.
-
-To repeat the run, first prepare the exact archives and workspace described in
-the [paired study](../performance-rust-release.md). Copy
-`llvm-reconfigure.py` to `.work/tmp/perf-study/profile.py`, then start
-`launch-llvm-reconfigure.py` from the repository root with `PYTHONPATH=$PWD`
-and `TMPDIR=$PWD/.work/tmp`. Find the running
-`/variants/product/bin/cmake` host PID, and run
-`python3 docs/profiles/perf-sampler.py <pid> 30 .work/tmp/perf-study/cmake.tsv`
-while it is active. Both processes must be owned by the same user and the host
-must permit `perf_event_open`. The sampler fails if it sees no samples or lost
-records. Its `.maps` output provides the address base needed to normalize PIE
-instruction pointers.
+and workload wrapper used for this run are preserved at base revision
+`91dbf3e47ec7ae481c877e89e22c62cf0daf6d27` in this directory; they were one-off evidence scripts
+and were not ported to XSH. To repeat the run, prepare the exact archives and workspace described
+in the [paired study](../performance-rust-release.md) from that revision.

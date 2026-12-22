@@ -90,12 +90,12 @@ verify the executable hashes: the experiment is
 and the original is
 `e53436f3696c32eb40a3389ce15937d24dfb8cfef63e5afbb8b53f9e2b895121`.
 The study script expects these paths and creates a fresh
-`.work/tmp/rust-release-comparison` directory. With `TMPDIR` set to
-`.work/tmp`, run `PYTHONPATH=$PWD python3 docs/rust-release-study.py` from the
-repository root. The script is the one used for this run, with SHA-256
-`3d63da339b7b736b16b44a816f671601658adc7220b730ecb47f0ccbf78baa5a`.
-Its runner is `tests/benchmark/run.py` with the variant list narrowed to the
-two product executables; the measured runner SHA-256 is
+`.work/tmp/rust-release-comparison` directory. The study script
+`docs/rust-release-study.py` was a one-off evidence script and lives at base revision
+`91dbf3e47ec7ae481c877e89e22c62cf0daf6d27`; it is not part of the XSH port. Its SHA-256 at that
+revision is `3d63da339b7b736b16b44a816f671601658adc7220b730ecb47f0ccbf78baa5a`.
+Its runner was `tests/benchmark/run.py` at the same base revision (now
+`tests/benchmark/run.xsh` for the current matrix); the measured runner SHA-256 is
 `e3547ac9951e3fc339b03a3f1c7533ad502618cd10d427e3f8f6ce2afdcffb85`.
 
 The ARM64 release-profile candidate at commit `91983ee` passed native basic,

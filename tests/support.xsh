@@ -101,6 +101,37 @@ export proc measurement_compiler() -> Result[MeasurementCompiler, Error] {
   fail "no C compiler is available for the measurement tests"
 }
 
+## Locate the pinned XSH runtime binary in the buildlib cache.
+export proc xsh_runtime() -> Result[Path, Error] {
+  let repo = repo_root()?
+  let native = targets_lib.native_target()?
+  let lock = (repo / "bootstrap/buildlib-tasks.lock").read_text()?
+  var digest = ""
+  for line in lock.lines() {
+    let fields = line.fields()
+    if fields.len() == 5 and fields[0] == native.triple {
+      digest = fields[3]
+    }
+  }
+  if digest == "" {
+    fail f"no XSH runtime is pinned for {native.triple}"
+  }
+  let runner_temp = env.get_or("RUNNER_TEMP", "")?
+  let base = if runner_temp != "" {
+    Path(runner_temp) / "buildlib-xsh"
+  } else {
+    let cache_root = env.get_or("XDG_CACHE_HOME", "")?
+    let home = env.get_or("HOME", "")?
+    let parent = if cache_root != "" { cache_root } else { f"{home}/.cache" }
+    Path(parent) / "buildlib-xsh"
+  }
+  let runtime = base / digest
+  if !common.is_executable(runtime) {
+    fail f"XSH runtime is not available: {runtime}"
+  }
+  Ok(runtime)
+}
+
 ## Compile one C fixture with the selected toolchain.
 export proc compile_c_fixture(source: Path, destination: Path) -> Result[Path, Error] {
   let compiler = measurement_compiler()?

@@ -83,13 +83,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: $/.github/actions/musl-loader
-      - name: Install pinned report parser
+      - name: Install pinned report parser and tools
         run: |
           set -euo pipefail
           printf '%s\n' '.work/' >> .git/info/exclude
           mkdir -p .work/tmp .work/tools
-          blob=$(python3 -c 'from pathlib import Path; from buildsys.inputs import Cache, load_sources; print(Cache(Path(".work/cache")).fetch(next(x for x in load_sources(Path("sources.lock.json")) if x.name == "jaq-x86_64")))')
+          blob=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh input-path jaq-x86_64)
           install -m 0755 "$blob" .work/tools/jaq
           echo "$PWD/.work/tools" >> "$GITHUB_PATH"
       - name: Find successful native qualification
@@ -129,7 +128,7 @@ jobs:
           test -n "$version"
           lock_sha=$(sha256sum sources.lock.json | cut -d' ' -f1)
           budget_sha=$(sha256sum release-budgets.json | cut -d' ' -f1)
-          rss_scope=$(python3 -c 'from buildsys.budgets import RSS_SCOPE; print(RSS_SCOPE)')
+          rss_scope=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh rss-scope)
           for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl aarch64-apple-darwin; do
             folder=".work/download/cmake-prerelease-$target"
             asset="cmake-$version-$target"
@@ -149,7 +148,7 @@ jobs:
             esac
             jaq -e --arg sha "$sha" --argjson size "$size" ".archive_sha256 == \$sha and .archive_size == \$size and $qualified" "$results" >/dev/null
             jaq -e --arg sha "$sha" --arg target "$target" --arg budget "$budget_sha" --arg scope "$rss_scope" --argjson size "$size" '.target == $target and .archive_sha256 == $sha and .archive_size == $size and .budget_sha256 == $budget and .rss_scope == $scope and .repetitions >= 5 and .result == "passed" and (.measurements | keys == ["fmt_initial_rss_kib", "libjpeg-turbo_initial_rss_kib", "llvm-clang_initial_rss_kib", "zstd_initial_rss_kib"] and all(.[]; type == "number" and . > 0))' "$memory" >/dev/null
-            python3 -c 'from pathlib import Path; from buildsys.package import inspect; import sys; inspect(Path(sys.argv[1]))' "$archive"
+            sh bootstrap/buildlib-tasks scripts/ci_tool.xsh inspect "$archive" > /dev/null
             tar -xOf "$archive" usr/share/doc/cmake-build/artifact.json > .work/embedded.json
             cmp -s "$metadata" .work/embedded.json
             jaq -e --arg sha "$GITHUB_SHA" --arg version "$version" --arg target "$target" ".source.commit == \$sha and .source.version == \$version and .target.triple == \$target and $built" "$metadata" >/dev/null

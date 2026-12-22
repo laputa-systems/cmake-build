@@ -2,7 +2,6 @@ FROM oci.17166969.xyz/fleet/alpine@sha256:2d75a80170d9754876d0afe00242df944d95f7
 
 FROM oci.17166969.xyz/owned-tools@sha256:cd325e1e2ad50b6361cab193506fd569072ed7d5cdf0709fb941b918c639efcf AS tools
 FROM base
-COPY --from=tools /opt/laputa/cpython/ /usr/
 COPY --from=tools /opt/laputa/cmake /opt/laputa/cmake
 COPY apks/ /tmp/apks/
 

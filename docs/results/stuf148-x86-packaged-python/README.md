@@ -1,5 +1,9 @@
 # x86 CMake qualification with the packaged Python repair
 
+One-off scripts referenced in this historical record (`make-dockerfile.py`,
+`docker-bounded.sh`, `python-probe.sh`) are preserved at base revision
+`91dbf3e47ec7ae481c877e89e22c62cf0daf6d27`; they were not ported to XSH.
+
 On 2026-12-04, lisa ran `python3 build.py qualify --target
 x86_64-unknown-linux-musl` to completion with exit status 0. The run started at
 21:30:03 UTC and finished at 22:10:13 UTC. The source tree was evidence branch

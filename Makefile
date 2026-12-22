@@ -3,6 +3,7 @@ XSH ?= sh bootstrap/buildlib-tasks
 XSHT ?= sh bootstrap/xsht
 TARGET ?=
 TARGET_ARG = $(if $(TARGET),--target $(TARGET))
+TEST_XSH = tests/acceptance/archive/run.xsh tests/acceptance/basic/run.xsh tests/acceptance/graph/run.xsh $(if $(wildcard tests/acceptance/network/run.xsh),tests/acceptance/network/run.xsh tests/acceptance/network/internet/run.xsh) tests/benchmark/run.xsh tests/fixtures/provenance/run.xsh tests/projects/run.xsh tests/projects/upstream.xsh tests/tls/cases.xsh tests/tls/run.xsh
 TEST_CI_TARGET = x86_64-unknown-linux-musl
 TEST_CI_PATH = /src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
@@ -38,11 +39,11 @@ controller-test:
 
 test-native:
 	mkdir -p "$(TMPDIR)"
-	$(XSHT) test native
+	CMAKE_REQUIRE_NATIVE=1 $(XSHT) test native
 
 lint:
 	mkdir -p "$(TMPDIR)"
-	$(XSHT) check build.xsh scripts tests
+	$(XSHT) check build.xsh scripts tests $(TEST_XSH)
 
 clean:
 	@for parent in ./.work; do \

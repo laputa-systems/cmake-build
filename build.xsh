@@ -97,27 +97,6 @@ proc native_triple() -> Str {
   if let found = native_target { found.triple } else { "" }
 }
 
-proc pinned_python() -> Result[Str, Error] {
-  match common.read_json(bootstrap_lock) {
-    Ok(value) => match value.require(Map[Any]) {
-      Ok(lock) => {
-        let host = system.uname()?
-        let section = if host.sysname == "Darwin" { "host_requirements" } else { "linux_requirements" }
-        let fields = match lock.get(section) ?? null {
-          map_value is Map[Any] => map_value,
-          else => map_empty()
-        }
-        match fields.get("build_python") ?? null {
-          text is Str => Ok(text),
-          else => Ok("")
-        }
-      },
-      Err(_) => Ok("")
-    },
-    Err(_) => Ok("")
-  }
-}
-
 proc map_empty() -> Map[Any] {
   var empty: Map[Any] = {}
   empty
@@ -142,7 +121,6 @@ proc run_doctor(description: targets_lib.Target) -> Result[Int, Error] {
   var report: Map[Any] = {}
   report = report.set("host", host.machine)
   report = report.set("platform", host.sysname)
-  report = report.set("python", pinned_python()?)
   report = report.set("native_target", if let found = native_target { found.triple } else { null })
   report = report.set("target", description.triple)
   report = report.set("docker", docker_value)

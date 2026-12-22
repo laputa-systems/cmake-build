@@ -103,8 +103,7 @@ proc copy_linked(source: Path, destination: Path) -> Result[Unit, Error] {
   Ok(())
 }
 
-proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path) -> Result[List[Str], Error] {
-  let runtime = applet.current_exe()?
+proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path, runtime: Path) -> Result[List[Str], Error] {
   let work = root / ".work"
   for index in [1, 2] {
     let checkout = scratch / f"build-{index}"
@@ -154,12 +153,17 @@ proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path) -> 
 }
 
 ## Run two clean builds and report differences.
-export proc reproduce_run(root: Path, target: Str, version: Str, commit: Str) -> Result[List[Str], Error] {
+export proc reproduce_run(root: Path, target: Str, version: Str, commit: Str, runtime_override: Path? = null) -> Result[List[Str], Error] {
+  let runtime = if let supplied = runtime_override {
+    supplied
+  } else {
+    applet.current_exe()?
+  }
   let worktrees = root / ".work/wt"
   worktrees.mkdir(parents: true)?
   let scratch = common.mkdtemp("reproduce-", worktrees)?
   defer scratch.remove(missing_ok: true)
-  let outcome = body(root, target, version, commit, scratch)
+  let outcome = body(root, target, version, commit, scratch, runtime)
   var failed: List[Str] = []
   var created: List[Path] = []
   for index in [1, 2] {

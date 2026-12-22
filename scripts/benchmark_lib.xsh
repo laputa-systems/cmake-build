@@ -736,7 +736,7 @@ export proc render(records: List[Map[Any]], repetitions: Int, metadata: Map[Any]
   }
   let expected_list = expected_profiles.to_list() |> sort |> collect()
   let seen_list = seen_profiles.to_list() |> sort |> collect()
-  if seen_list.len() != expected_list.len() or json.encode(seen_list) != json.encode(expected_list) {
+  if profiles.len() != expected_profiles.len() or seen_list.len() != expected_list.len() or json.encode(seen_list) != json.encode(expected_list) {
     fail "file and process profiles are incomplete"
   }
   let target = record_text(metadata, "target")

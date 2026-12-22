@@ -21,3 +21,18 @@ Reachability comes from CMake's target graph. The final column records archive m
 | `cmzstd` | 1.5.7 | BSD-3-Clause | cmake, cpack, ctest | yes |
 | `rustls-ffi` | 0.15.7 | Apache-2.0 OR ISC OR MIT | cmake, cpack, ctest | yes |
 | `KWIML` (headers) | 1.0.0 | BSD-3-Clause | cmake | yes, via CMakeLib |
+
+## Host Python inputs
+
+The sealed Linux builder, qualification containers, and benchmarks run the static XSH runtime and
+extracted Buildlib modules mounted from the host; they do not ship CPython. Two upstream build
+inputs still use a host `python3` from the platform image:
+
+- The macOS Ninja source was built with a Python `configure.py`; the port now configures Ninja with
+the pinned bootstrap CMake instead.
+- The benchmark `llvm-clang` workload configures upstream LLVM with
+  `-DPython3_EXECUTABLE=/usr/bin/python3`, matching LLVM's own `Python3` CMake requirement; the
+  Debian reference image provides that interpreter. macOS benchmarks use the host's `python3` for
+  the same LLVM configure input.
+
+No other controller or test path invokes Python.

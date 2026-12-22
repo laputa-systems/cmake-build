@@ -37,7 +37,7 @@ jobs:
       - uses: laputa-systems/buildlib/setup@v0.16.1
         if: runner.os == 'macOS'
         with:
-          tools: cpython jaq
+          tools: jaq
           lock: .github/tools.lock.json
       - uses: $/.github/actions/native-setup
         if: matrix.target != 'aarch64-apple-darwin'
@@ -58,14 +58,14 @@ jobs:
           set -euo pipefail
           export TMPDIR="$PWD/.work/tmp"
           mkdir -p .work/tmp
-          python3 build.py fetch --target "$TARGET"
+          sh bootstrap/buildlib-tasks build.xsh fetch --target "$TARGET"
       - name: Qualify the exact packaged archive
         env:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           export TMPDIR="$PWD/.work/tmp"
-          python3 build.py qualify --target "$TARGET"
+          sh bootstrap/buildlib-tasks build.xsh qualify --target "$TARGET"
       - name: Check native memory against the committed baseline
         env:
           TARGET: ${{ matrix.target }}
@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           export TMPDIR="$PWD/.work/tmp"
           jaq -e --arg target "$TARGET" '.targets[$target].memory_status == "measured"' release-budgets.json > /dev/null
-          python3 build.py benchmark --target "$TARGET"
+          sh bootstrap/buildlib-tasks build.xsh benchmark --target "$TARGET"
       - name: Verify and stage qualification evidence
         env:
           TARGET: ${{ matrix.target }}
@@ -99,10 +99,10 @@ jobs:
           test "$(sha256sum "$generation/artifact.tar.xz" | cut -d' ' -f1)" = "$sha"
           jaq -e --arg sha "$sha" --argjson size "$size" ".archive_sha256 == \$sha and .archive_size == \$size and $qualified" "$generation/results.json" >/dev/null
           budget_sha=$(sha256sum release-budgets.json | cut -d' ' -f1)
-          rss_scope=$(python3 -c 'from buildsys.budgets import RSS_SCOPE; print(RSS_SCOPE)')
+          rss_scope=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh rss-scope)
           memory=".work/benchmark-results/$TARGET.json"
           jaq -e --arg sha "$sha" --arg target "$TARGET" --arg budget "$budget_sha" --arg scope "$rss_scope" --argjson size "$size" '.target == $target and .archive_sha256 == $sha and .archive_size == $size and .budget_sha256 == $budget and .rss_scope == $scope and .repetitions >= 5 and .result == "passed" and (.measurements | keys == ["fmt_initial_rss_kib", "libjpeg-turbo_initial_rss_kib", "llvm-clang_initial_rss_kib", "zstd_initial_rss_kib"] and all(.[]; type == "number" and . > 0))' "$memory" >/dev/null
-          python3 -c 'from pathlib import Path; from buildsys.package import inspect; import sys; inspect(Path(sys.argv[1]))' "$archive"
+          sh bootstrap/buildlib-tasks scripts/ci_tool.xsh inspect "$archive" > /dev/null
           destination=".work/release/$TARGET"
           mkdir -p "$destination"
           tar -xOf "$archive" usr/share/doc/cmake-build/artifact.json > "$destination/artifact-$TARGET.json"

@@ -42,10 +42,10 @@ jobs:
         run: |
           set -euo pipefail
           export TMPDIR="$PWD/.work/tmp"
-          python3 build.py package --target "$TARGET"
+          sh bootstrap/buildlib-tasks build.xsh package --target "$TARGET"
           archive=".work/artifacts/$TARGET/cmake-4.4.5-$TARGET.tar.xz"
-          python3 -c 'from buildsys.package import inspect; from pathlib import Path; import sys; inspect(Path(sys.argv[1]))' "$archive"
-          unpacked=$(python3 -c 'import sys,tarfile; a=tarfile.open(sys.argv[1]); print(sum(m.size for m in a if m.isfile()))' "$archive")
+          sh bootstrap/buildlib-tasks scripts/ci_tool.xsh inspect "$archive" > /dev/null
+          unpacked=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh unpacked "$archive")
           cmake=$(tar -xOf "$archive" usr/bin/cmake | wc -c)
           ctest=$(tar -xOf "$archive" usr/bin/ctest | wc -c)
           cpack=$(tar -xOf "$archive" usr/bin/cpack | wc -c)

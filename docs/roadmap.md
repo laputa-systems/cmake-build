@@ -65,7 +65,7 @@ Each decision gives its reason and, where one exists, the condition that would r
   - Only CMake, Python, make, patch, Linux headers, xz, the pinned musl runtime, and their APK dependencies go into the builder. The sealed TLS suites share localhost-only test certificates under `tests/acceptance/network/certificates`. The valid chain expires in January 2049.
   - Resolve the closure from the matching stable main and community indexes for both architectures and verify the APKs with the pinned base image's signing keys before recording bytes. Stable repositories can also retire old revisions. When a locked package disappears, update and qualify the affected closure for both targets.
 
-  `fetch` and image construction are the only networked steps. Evidence of the boundary is recorded in `artifact.json`. It is the container's `NetworkMode=none` plus a live probe inside the container showing that a TCP connect to a listener the controller opened on the host fails. That probe follows python-build's `buildsys/sandbox.py` `network_boundary_selftest`. `controller-test` runs on the host Python without Docker.
+  `fetch` and image construction are the only networked steps. Evidence of the boundary is recorded in `artifact.json`. It is the container's `NetworkMode=none` plus a live probe inside the container showing that a TCP connect to a listener the controller opened on the host fails. That probe follows python-build's `buildsys/sandbox.py` `network_boundary_selftest`; the XSH port keeps the same boundary in `scripts/sandbox_lib.xsh`. `make test` runs on the host without Docker.
 - **P3 Sysroot.** Supplies headers plus one link-time loader:
   - musl headers come from `make install-headers ARCH=<arch>` on musl 1.2.6 source (`https://musl.libc.org/releases/musl-1.2.6.tar.gz`, sha256 `d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a`). That is the same source as the toolchain's bundled `libc.a`.
   - Linux UAPI headers come from the `linux-headers` APK pinned for each architecture in `bootstrap.lock.json`.
@@ -112,7 +112,7 @@ Each decision gives its reason and, where one exists, the condition that would r
   - static PIE (`-static-pie`);
   - `-fstack-protector-strong -fstack-clash-protection`;
   - `-Wl,-z,relro,-z,now,-z,noexecstack`;
-  - the fleet CPU floor: `-march=x86-64-v3 -madx -maes -mpclmul` and `-march=armv8-a+crypto` for C and C++, with `-C target-cpu=x86-64-v3 -C target-feature=+adx,+aes,+pclmulqdq` and `-C target-feature=+aes,+sha2` for the Rust TLS library (macOS arm64: `apple-m1`). `buildsys/targets.py` holds these flags.
+  - the fleet CPU floor: `-march=x86-64-v3 -madx -maes -mpclmul` and `-march=armv8-a+crypto` for C and C++, with `-C target-cpu=x86-64-v3 -C target-feature=+adx,+aes,+pclmulqdq` and `-C target-feature=+aes,+sha2` for the Rust TLS library (macOS arm64: `apple-m1`). `scripts/targets_lib.xsh` holds these flags.
 
   No `_FORTIFY_SOURCE`: musl has no fortify without fortify-headers, which is a recorded non-goal. Phase E compares static PIE against musl-dynamic. It switches to musl-dynamic only if static PIE fails an acceptance item or costs more than 10% startup latency.
 - **P9 Reference CMake.**
@@ -133,14 +133,14 @@ Each decision gives its reason and, where one exists, the condition that would r
 - **P12 Release budgets.** `release-budgets.json` holds the budgets measured at milestone M2: executable size, unpacked size, compressed size, `cmake --version` latency, and the small-project configure time. The regression threshold for each metric is the larger of 3% and 2× the observed spread over at least five interleaved runs. Timing gates are waived; size and CMake-image memory gates remain binding.
 - **P13 CI shape.** Mirror python-build `.github/workflows/build.yml`:
   - `controller.yml` runs `controller-test` on push and PR.
-  - `qualify.yml` uses `workflow_dispatch` only, with native jobs on `ubuntu-24.04` and `ubuntu-24.04-arm`. Each job runs `python3 build.py qualify --target <triple>` in the P2 container and uploads its archive, `artifact.json`, and qualification report.
+  - `qualify.yml` uses `workflow_dispatch` only, with native jobs on `ubuntu-26.04` and `ubuntu-26.04-arm`. Each job runs `sh bootstrap/buildlib-tasks build.xsh qualify --target <triple>` in the P2 container and uploads its archive, `artifact.json`, and qualification report.
   - `release.yml` uses `workflow_dispatch` on the default branch and tags `release-<sha>`. It requires both native qualification jobs at that SHA and verifies archive-bound results and memory evidence. It publishes a new prerelease with `SHA256SUMS` and never rebuilds or overwrites an existing release. GitHub does not mark the prerelease immutable; consumers must pin its digest.
 
   No emulation is used anywhere. CI cache keys include the full input fingerprint.
 
 #### Delegated (executor decides within the bound and records the choice in the commit body)
 
-- **Module layout.** Organize `buildsys/` the way python-build is organized (`inputs`, `elf`, `generations`, `reproduce`, `sandbox`), with no third-party Python dependencies. Copy no file wholesale; reuse patterns. The bound: one module per concern, and no framework shared with other repos.
+- **Module layout.** Organize `scripts/` by concern (`inputs`, `elf`, `generations`, `reproduce`, `sandbox`), with the shared Buildlib XSH modules for lock reading and hashing. Copy no file wholesale; reuse patterns. The bound: one module per concern, and no framework shared with other repos.
 - **Phase E flag choices.** Adopt a flag set only if it improves a measured metric by more than its threshold and keeps every acceptance check green. Candidates: `-O2`/`-O3`/`-Oz`, sections plus `--gc-sections`, ThinLTO, `--icf=safe` (never `all`), `-fvisibility=hidden` for bundled libraries, and stripping. RTTI and exceptions stay on. Never use `-ffast-math` or `-march=native`. On a tie, keep the simpler set.
 - **Compiler cache.** Developer C and C++ builds use `kache` with a persistent per-target store. Qualification and reproduction do not use that developer cache. Rust uses its existing wrapper with isolated build state. CI restores verified inputs and qualification phases, which remain subject to fingerprint and output-digest checks.
 - **Link parallelism.** Set `-j` to `nproc` and limit ThinLTO link jobs so peak RSS stays below 75% of available memory, measured.
@@ -165,16 +165,16 @@ Each deliverable is met only when its command passes on the integrated `main`.
 
 | # | Deliverable | Proof | Fails when |
 | --- | --- | --- | --- |
-| A1 | Locked, repeatable build for both targets | `build.py qualify --target <t>` locally (x86_64) and `qualify.yml` (both) | any input unverified, any lock entry missing, or any phase reused across changed inputs |
+| A1 | Locked, repeatable build for both targets | `sh bootstrap/buildlib-tasks build.xsh qualify --target <t>` locally (x86_64) and `qualify.yml` (both) | any input unverified, any lock entry missing, or any phase reused across changed inputs |
 | A2 | Real functional and compatibility behavior | suites `basic`, `parity`, `network`, `projects`, `upstream` | any test red versus the P9 unmodified build, zero tests run, a missing report, or a timeout |
-| A3 | Binary purity | `python3 build.py controller-test -k audit`, plus audit on every packaged ELF | an audit rule is violated, or a contaminated fixture passes |
-| A4 | OpenSSL-free verified HTTPS | `python3 build.py test --target x86_64-unknown-linux-musl --suite network` plus `nm`/`DT_NEEDED` OpenSSL absence | an untrusted, expired, or mismatched certificate succeeds; trusted fails; OpenSSL is present; the lane is `dev-candidate` |
+| A3 | Binary purity | `make test` (ELF/Mach-O audit tests), plus audit on every packaged ELF | an audit rule is violated, or a contaminated fixture passes |
+| A4 | OpenSSL-free verified HTTPS | `sh bootstrap/buildlib-tasks build.xsh test --target x86_64-unknown-linux-musl --suite network` plus `nm`/`DT_NEEDED` OpenSSL absence | an untrusted, expired, or mismatched certificate succeeds; trusted fails; OpenSSL is present; the lane is `dev-candidate` |
 | A5 | Relocatable | packaged-byte qualification in a spaced fresh directory | anything resolves outside the prefix or into the build tree |
-| A6 | Atomic, qualification-bound publication | `python3 build.py controller-test -k package`; `release.yml` SHA and evidence checks | a partial or failed candidate activates, or a release proceeds without same-SHA qualification |
+| A6 | Atomic, qualification-bound publication | `make test` (package and generation tests); `release.yml` SHA and evidence checks | a partial or failed candidate activates, or a release proceeds without same-SHA qualification |
 | A7 | Native CI for both architectures | green qualification runs for both targets | any emulation, or aarch64 qualified off-runner |
-| A8 | Measured performance and size versus official CMake | `python3 build.py benchmark --target x86_64-unknown-linux-musl` plus `release-budgets.json` | a claim without a fresh interleaved measurement, or native-versus-emulated comparison |
+| A8 | Measured performance and size versus official CMake | `sh bootstrap/buildlib-tasks build.xsh benchmark --target x86_64-unknown-linux-musl` plus `release-budgets.json` | a claim without a fresh interleaved measurement, or native-versus-emulated comparison |
 | A9 | Accurate docs | `mdtool check --untracked docs README.md AGENTS.md` and commands documented during the campaign | a doc states something not executed |
-| A10 | Reproducible | `build.py reproduce` | any difference; it is then reported as a defect and reproducibility is not claimed |
+| A10 | Reproducible | `sh bootstrap/buildlib-tasks build.xsh reproduce` | any difference; it is then reported as a defect and reproducibility is not claimed |
 
 ### Needs environment
 

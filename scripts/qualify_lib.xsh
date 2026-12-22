@@ -251,7 +251,8 @@ proc xml_unescape(text: Str) -> Str {
     .replace("&quot;", with: "\"").replace("&apos;", with: "'").replace("&amp;", with: "&")
 }
 
-proc parse_junit(text: Str) -> Result[Map[Any], Error] {
+## Parse an upstream JUnit report into a test-name status map.
+export proc parse_junit(text: Str) -> Result[Map[Any], Error] {
   let tag_pattern = match regex.compile("<testcase\\b[^>]*>") {
     Ok(value) => value
     Err(_) => { fail "upstream report has invalid test cases" }
@@ -288,7 +289,8 @@ proc parse_junit(text: Str) -> Result[Map[Any], Error] {
   Ok(names)
 }
 
-proc check_baseline_failures(failures: List[Str], baseline: Map[Any]) -> Result[Unit, Error] {
+## Reject candidate workflow failures not reproduced by the baseline.
+export proc check_baseline_failures(failures: List[Str], baseline: Map[Any]) -> Result[Unit, Error] {
   var baseline_failures: List[Str] = []
   var baseline_names: List[Str] = []
   for entry in baseline {

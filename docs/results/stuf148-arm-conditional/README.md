@@ -1,5 +1,9 @@
 # ARM CMake qualification, parked
 
+One-off scripts referenced in this historical record (`docker-wrapper.py`,
+`docker-wrapper-resume.py`, `qualify.py`, `resume-upstream-parity.py`) are preserved at base
+revision `91dbf3e47ec7ae481c877e89e22c62cf0daf6d27`; they were not ported to XSH.
+
 The native aarch64 Linux candidate at source commit
 `6f9b5343d58ec9d8f2cac0f9997df603f6650225` has archive SHA-256
 `4224a4dbaaf71d9b0700f72bac1025673cba313e9926e404fd6a3ab4bf622b1b`

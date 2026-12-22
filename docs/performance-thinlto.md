@@ -43,8 +43,6 @@ printf 'reference\textracted\tsymbol\nprobe\t%s(%s)\tprobe\n' "$PWD/.work/tmp/th
 ```
 
 `llvm-readelf` returns successfully without reporting the bitcode member. The
-controller audit then rejects the selected member:
-
-```sh
-python3 -c 'from pathlib import Path; from buildsys import elf; p=Path.cwd(); elf.audit_archives(p/".work/tmp/thinlto-probe/probe.extract", p, p/".work/build/x86_64-unknown-linux-musl/phases/prepare/toolchain/bin")'
-```
+controller audit then rejects the selected member. The one-off Python probe used for that run
+is at base revision `91dbf3e47ec7ae481c877e89e22c62cf0daf6d27`; the current audit is
+`audit_lib.audit_archives` in `scripts/audit_lib.xsh`.

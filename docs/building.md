@@ -1,6 +1,6 @@
 # Building and qualification
 
-The host needs Docker, `kache`, and `jaq`; Python comes from the vendored buildlib bootstrap.
+The host needs Docker, `kache`, and `jaq`. The controller is XSH with the pinned Buildlib modules.
 Build a target on the matching native architecture; cross-architecture emulation is not used.
 All local work, including downloaded inputs and build outputs, lives under `.work/`. Set
 `TMPDIR` to `.work/tmp` before running builds.
@@ -9,15 +9,15 @@ All local work, including downloaded inputs and build outputs, lives under `.wor
 mkdir -p .work/tmp
 export TMPDIR="$PWD/.work/tmp"
 make fetch TARGET=x86_64-unknown-linux-musl
-sh bootstrap/buildlib-run -- build.py prepare --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh prepare --target x86_64-unknown-linux-musl
 make test-native                             # prepared native audit and TLS checks
-sh bootstrap/buildlib-run -- build.py test --target x86_64-unknown-linux-musl --suite basic
-sh bootstrap/buildlib-run -- build.py test --target x86_64-unknown-linux-musl --suite parity
-sh bootstrap/buildlib-run -- build.py test --target x86_64-unknown-linux-musl --suite network
-sh bootstrap/buildlib-run -- build.py test --target x86_64-unknown-linux-musl --suite projects,upstream
-sh bootstrap/buildlib-run -- build.py package --target x86_64-unknown-linux-musl
-sh bootstrap/buildlib-run -- build.py qualify --target x86_64-unknown-linux-musl
-sh bootstrap/buildlib-run -- build.py reproduce --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh test --target x86_64-unknown-linux-musl --suite basic
+sh bootstrap/buildlib-tasks build.xsh test --target x86_64-unknown-linux-musl --suite parity
+sh bootstrap/buildlib-tasks build.xsh test --target x86_64-unknown-linux-musl --suite network
+sh bootstrap/buildlib-tasks build.xsh test --target x86_64-unknown-linux-musl --suite projects,upstream
+sh bootstrap/buildlib-tasks build.xsh package --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh qualify --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh reproduce --target x86_64-unknown-linux-musl
 ```
 
 Replace the target with `aarch64-unknown-linux-musl` on an aarch64 host. The
@@ -27,30 +27,27 @@ uses the Apple IDN resolver through ICU and runs the `basic` qualification
 suite plus the Mach-O audit instead of the container suites. The
 fetch step downloads pinned sources, toolchains, and test inputs and verifies
 their size and SHA-256 on both download and reuse. See [DEVELOPMENT.md](DEVELOPMENT.md) for the
-one-command setup and the interpreter the bootstrap selects. The build runs in the pinned
+one-command setup and the pinned XSH bootstrap. The build runs in the pinned
 Alpine container with networking disabled. The network suite uses an isolated
 local server and a separate explicit internet check.
 
 ## Shared build library
 
-Lock loading, input fetching, target descriptions, archive writing, and the ELF
-hardening check come from `laputa-buildlib`, which is standard-library-only. It
-is pinned twice, to the same wheel: `pyproject.toml` and `uv.lock` for `make
-lint`, and the `buildlib-wheel` input in `sources.lock.json` for everything that
-runs `build.py`. A controller test keeps the two pins equal.
+Lock loading, input fetching, safe extraction, hashing, target descriptions, archive
+writing, and the ELF hardening check come from `laputa-buildlib` XSH modules. They are
+pinned by the Buildlib XSH archive record and module digests in
+`bootstrap/buildlib-tasks.lock`, together with the pinned XSH runtime in
+`bootstrap/xsht-runtime.lock`.
 
-`make` runs the controller through the vendored `bootstrap/buildlib-run`, which
-provisions the pinned CPython and the wheel. The offline fleet Alpine builder uses owned CPython and CMake. Its `bootstrap_cmake_version` lock entry
-is the expected version of the installed CMake executable. The builder
-and the benchmark runtime run `python3 build.py` with `PYTHONPATH=/src`, so `buildsys` admits the wheel
-from `.work/cache`. It verifies the cache object by size and SHA-256 and, when it
-is missing, asks the shim for its already-verified copy rather than downloading
-a second one (`buildsys/buildlib_wheel.py`). `fetch` and the shim both populate
-that cache. The benchmark container sees only `buildsys/`, so `benchmark` also
-mounts `sources.lock.json` and a copy of the wheel at the paths the module
-expects. Change the version in `pyproject.toml`, run `uv lock`, update the
-`buildlib-wheel` entry from the new `uv.lock` hash and the wheel size, and
-re-vendor `bootstrap/` from the new buildlib tag.
+`bootstrap/buildlib-tasks` acquires the static runtime and extracted module archive into the
+verified cache and sets `XSH_MODULE_PATH`; `bootstrap/xsht` does the same for the `xsht` test
+runner. Sealed builder and benchmark contexts mount the same static runtime and extracted modules
+read-only, so nothing inside a container downloads them. The offline fleet Alpine builder uses
+owned CMake. Its `bootstrap_cmake_version` lock entry
+is the expected version of the installed CMake executable. The benchmark container sees
+`scripts/` and `sources.lock.json`, so `benchmark` uses the same controller modules. Update the
+archive URL, size, SHA-256, runtime record and module records together when changing the pin;
+see `docs/buildlib-adoption.md`.
 
 Archives are written by `buildlib.release.create_archive`, which sorts entries
 by relative path. For the same stage tree and source date the archive bytes
@@ -81,7 +78,7 @@ target's committed budget before activation. It runs the project suite against
 the extracted archive, including its packaged `ctest`. The upstream subset uses the extracted executable in an isolated
 copy of the build tree, with the upstream test resources.
 
-`sh bootstrap/buildlib-run -- build.py benchmark --target x86_64-unknown-linux-musl` runs five
+`sh bootstrap/buildlib-tasks build.xsh benchmark --target x86_64-unknown-linux-musl` runs five
 interleaved repetitions on a native Linux host with `strace` installed. It
 requires an active qualified generation and the unmodified musl baseline from
 the upstream suite. The command writes [performance results](performance.md)

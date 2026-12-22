@@ -156,7 +156,7 @@ export proc audit_elf(binary: Path, target: targets_lib.Target, tools: Path) -> 
   let output = run_tool(tools / "llvm-readelf", ["-h", "-l", "-d", "-S", "--elf-output-style=JSON", binary.display()])?
   let parsed = match parse_report(output) {
     Ok(value) => value
-    Err(_) => { fail f"invalid ELF report for {binary}" }
+    Err(failure) => { fail f"invalid ELF report for {binary}: {failure.message}" }
   }
   var kinds: Set[Str] = set.empty()
   var interpreter_info: ProgramInfo? = null
@@ -255,11 +255,11 @@ export proc audit_elf(binary: Path, target: targets_lib.Target, tools: Path) -> 
 
 ## Strip debug information to a new file and audit the result.
 export proc strip_debug_elf(binary: Path, destination: Path, target: targets_lib.Target, tools: Path) -> Result[Unit, Error] {
-  let left = match binary.resolve() {
+  let left = match common.resolve_loose(binary) {
     Ok(value) => value
     Err(failure) => { fail failure.message }
   }
-  let right = match destination.resolve() {
+  let right = match common.resolve_loose(destination) {
     Ok(value) => value
     Err(failure) => { fail failure.message }
   }
@@ -572,7 +572,8 @@ export proc audit_macho_tree(root_path: Path, target: targets_lib.Target, build_
   Ok(())
 }
 
-proc safe_macho_link(name: Str, target: Str) -> Result[Unit, Error] {
+## Validate a relative symlink target inside a Mach-O distribution.
+export proc safe_macho_link(name: Str, target: Str) -> Result[Unit, Error] {
   if target == "" or target.starts_with("/") {
     fail f"unsafe symlink {name}: {target}"
   }
@@ -600,7 +601,8 @@ proc safe_macho_link(name: Str, target: Str) -> Result[Unit, Error] {
   Ok(())
 }
 
-proc extract_macho_archive(archive_path: Path, destination: Path) -> Result[Path, Error] {
+## Extract a Mach-O product archive with one top-level directory.
+export proc extract_macho_archive(archive_path: Path, destination: Path) -> Result[Path, Error] {
   destination.mkdir(parents: true)?
   let entries = match archive.list(archive_path, .Tar, compression: .Auto) {
     Ok(listing) => listing |> collect()
@@ -704,11 +706,11 @@ export proc verify_macho_archive(
 
 ## Strip debug information from a Mach-O executable to a new file.
 export proc strip_debug_macho(binary: Path, destination: Path, target: targets_lib.Target, tools: Path) -> Result[Unit, Error] {
-  let left = match binary.resolve() {
+  let left = match common.resolve_loose(binary) {
     Ok(value) => value
     Err(failure) => { fail failure.message }
   }
-  let right = match destination.resolve() {
+  let right = match common.resolve_loose(destination) {
     Ok(value) => value
     Err(failure) => { fail failure.message }
   }
