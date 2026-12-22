@@ -9,14 +9,12 @@ use support
 use targets_lib
 
 proc require_prepared(ready: Bool, reason: Str) -> Result[Unit, Error] {
-  if ready {
-    return Ok(())
+  if env.get_or("CMAKE_REQUIRE_NATIVE", "")? != "1" {
+    test.skip("make test-native runs the prepared native checks")
   }
-  let required = env.get_or("CMAKE_REQUIRE_NATIVE", "")? == "1"
-  if required {
+  if !ready {
     fail reason
   }
-  test.skip(reason)
   Ok(())
 }
 

@@ -45,8 +45,9 @@ make test-native
 ```
 
 Without that preparation it fails on the missing toolchain or cache object; it never skips in
-`make test-native`. CI's `make test-ci` runs the full suite on the runner after the native
-build.
+`make test-native`. CI runs `make test` on the runner, then `make test-ci` runs the same native
+checks in the builder image after the native build, because the runner has no musl loader for the
+prepared toolchain.
 
 ## Optional tools
 

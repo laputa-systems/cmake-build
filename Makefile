@@ -5,8 +5,9 @@ TARGET ?=
 TARGET_ARG = $(if $(TARGET),--target $(TARGET))
 TEST_XSH = tests/acceptance/archive/run.xsh tests/acceptance/basic/run.xsh tests/acceptance/graph/run.xsh $(if $(wildcard tests/acceptance/network/run.xsh),tests/acceptance/network/run.xsh tests/acceptance/network/server.xsh tests/acceptance/network/internet/run.xsh) tests/benchmark/run.xsh tests/fixtures/provenance/run.xsh tests/projects/run.xsh tests/projects/upstream.xsh tests/tls/cases.xsh tests/tls/run.xsh
 TEST_CI_TARGET = x86_64-unknown-linux-musl
+TEST_CI_PATH = /src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-.PHONY: test test-native test-ci build verify lint clean fetch package repro controller-test reproduction-git-test setup bench bench-check bench-list
+.PHONY: test test-native test-ci build verify lint clean fetch package repro controller-test setup bench bench-check bench-list
 
 setup:
 	sh scripts/setup-dev
@@ -57,10 +58,6 @@ clean:
 
 test: controller-test
 
-reproduction-git-test:
-	mkdir -p "$(TMPDIR)"
-	$(XSHT) test reproduction
-
 bench:
 	mkdir -p "$(TMPDIR)"
 	$(XSH) scripts/bench.xsh $(BENCH_ARGS)
@@ -75,5 +72,9 @@ bench-list:
 
 test-ci:
 	mkdir -p "$(TMPDIR)"
-	$(XSH) build.xsh doctor --target $(TEST_CI_TARGET)
-	CMAKE_REQUIRE_NATIVE=1 $(XSHT) test
+	RUNNER_TEMP="" XDG_CACHE_HOME="$(CURDIR)/.work/xsh-cache" $(XSHT) --version
+	image=$$($(XSH) scripts/ci_tool.xsh image-tag $(TEST_CI_TARGET)) && \
+	docker run --rm --network none --platform linux/amd64 --user "$$(id -u):$$(id -g)" --workdir /src \
+	  --volume "$(CURDIR):/src:rw" --env TMPDIR=/src/.work/tmp --env HOME=/src/.work/tmp \
+	  --env XDG_CACHE_HOME=/src/.work/xsh-cache --env CMAKE_REQUIRE_NATIVE=1 --env PATH=$(TEST_CI_PATH) \
+	  "$$image" timeout 300 sh bootstrap/xsht test native
