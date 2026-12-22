@@ -191,9 +191,7 @@ proc wait_for_port(port_file: Path, server: ProcessHandle, server_log: Path) -> 
   fail "fixture server did not report its port"
 }
 
-proc main() -> Result[Unit, Error] {
-  let root = Path("/qualification")
-  let work = root / "network suite"
+proc main(work: Path) -> Result[Unit, Error] {
   work.mkdir(parents: true)?
   let fixtures = Path("/suite/certificates")
   let base_env = child_environment(work)?
@@ -255,10 +253,12 @@ proc main() -> Result[Unit, Error] {
   Ok(())
 }
 
-match main() {
+let work = p"/qualification/network suite"
+match main(work) {
   Ok(_) => exit 0
   Err(failure) => {
-    eprint f"local network qualification failed: {failure.message}"
+    let server_log = (work / "server.log").read_text() ?? ""
+    eprint f"local network qualification failed: {failure.message}\nfixture server log:\n{server_log}"
     exit 1
   }
 }
