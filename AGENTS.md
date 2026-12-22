@@ -14,6 +14,7 @@ pinned LLVM toolchain.
 ```sh
 make lint                                   # xsht check over build.xsh, scripts and tests
 make test                                   # XSH test suite and portable acceptance tests
+make coverage                               # XSH test suite with line coverage in .work/tmp/coverage/coverage.json
 make test-native                            # prepared native audit and TLS checks (after fetch and prepare)
 make fetch TARGET=x86_64-unknown-linux-musl   # also: build, package, verify (qualify), repro (reproduce), clean
 sh bootstrap/buildlib-tasks build.xsh doctor --target x86_64-unknown-linux-musl

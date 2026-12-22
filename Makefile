@@ -7,7 +7,7 @@ TEST_XSH = tests/acceptance/archive/run.xsh tests/acceptance/basic/run.xsh tests
 TEST_CI_TARGET = x86_64-unknown-linux-musl
 TEST_CI_PATH = /src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-.PHONY: test test-native test-ci build verify lint clean fetch package repro controller-test setup bench bench-check bench-list
+.PHONY: test coverage test-native test-ci build verify lint clean fetch package repro controller-test setup bench bench-check bench-list
 
 setup:
 	sh scripts/setup-dev
@@ -36,6 +36,10 @@ repro:
 controller-test:
 	mkdir -p "$(TMPDIR)"
 	$(XSHT) test
+
+coverage:
+	mkdir -p "$(TMPDIR)/coverage"
+	$(XSHT) test --cov --cov-json "$(TMPDIR)/coverage/coverage.json"
 
 test-native:
 	mkdir -p "$(TMPDIR)"
