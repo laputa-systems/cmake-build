@@ -156,6 +156,19 @@ test audit_elf_accepts_and_rejects_reports { |ctx|
     Ok(_) => test.fail("wrong dynamic dependency accepted"),
     Err(failure) => assert "unapproved interpreter or dynamic dependency" in failure.message, failure.message
   }
+  (bin / "report.json").write(dynamic_report)?
+  let other_loader = bytes.concat([bytes.from_text("/lib/ld-musl-aarch64.so.1"), bytes.from_ints([0])?])?
+  let other_binary = scratch / "other-loader"
+  other_binary.write(bytes.concat([hardened.read_bytes()?, other_loader]))?
+  (bin / "report.json").write(linked_report(offset, other_loader.len(), "libc.musl-x86_64.so.1"))?
+  match audit_lib.audit_elf(other_binary, x86, bin) {
+    Ok(_) => test.fail("wrong interpreter accepted"),
+    Err(failure) => assert "unapproved interpreter or dynamic dependency" in failure.message, failure.message
+  }
+  (bin / "report.json").write(valid_report())?
+  (bin / "llvm-strings").write(FAKE_VALUE_SCRIPT)?
+  (bin / "llvm-strings.values").write("OpenSSL\nopenssl/\narchive_openssl_version\nopenssl-probe\ntry_init_openssl_env_vars\n")?
+  audit_lib.audit_elf(hardened, x86, bin)?
 }
 
 test audit_hardening_rejects_each_gap_before_tools { |ctx|
@@ -331,4 +344,128 @@ test darwin_targets_and_locks { |ctx|
   assert common.json_same(components |> sort |> collect(), ["cargo", "rust-src", "rust-std", "rustc"]), json.encode(components)?
   let darwin = targets_lib.target_for_triple("aarch64-apple-darwin")?
   assert darwin.executable_format == "mach-o" and darwin.elf_machine == 0 and darwin.musl_loader == "", "darwin target fields"
+}
+
+const FAKE_LINKER = r"""#!/bin/sh
+dir=${0%/*}
+printf '%s\n' "$@" >> "$dir/calls"
+printf '%s\n' -- >> "$dir/calls"
+output=$2
+for argument in "$@"; do
+  case "$argument" in --why-extract=*) extract=${argument#--why-extract=} ;; esac
+done
+case "$output" in
+  */link-audit-*)
+    test -e "$dir/../final" && exit 90
+    cp "$dir/probe.extract" "$extract"
+    exit "$(cat "$dir/probe.status")" ;;
+esac
+printf 'final output' > "$output"
+test -e "$dir/final.extract" && cp "$dir/final.extract" "$extract"
+exit "$(cat "$dir/final.status")"
+"""
+
+proc prelink_in(work: Path, tools: Path, command: List[Str]) -> Result[Int, Error] {
+  Ok(cd (work) { audit_lib.prelink(tools, command)? }?)
+}
+
+type PrelinkCase = {probe: Int, final: Int, member: Str?, code: Int, message: Str, kept: Bool}
+
+test prelink_isolates_the_probe_and_requires_the_audited_members { |ctx|
+  let header = "reference\textracted\tsymbol\n"
+  let cases: List[PrelinkCase] = [
+    {probe: 0, final: 0, member: "libexample.a(one.o)", code: 0, message: "", kept: true},
+    {probe: 19, final: 0, member: "libexample.a(one.o)", code: 19, message: "", kept: false},
+    {probe: 0, final: 23, member: "libexample.a(one.o)", code: 23, message: "", kept: true},
+    {probe: 0, final: 0, member: "libexample.a(two.o)", code: 0, message: "final link selected different archive members from the audited probe", kept: false},
+    {probe: 0, final: 0, member: "", code: 0, message: "invalid linker extraction evidence", kept: false},
+    {probe: 0, final: 0, member: null, code: 0, message: "final.extract", kept: false},
+  ]
+  for index in range(cases.len()) {
+    let item = cases[index]
+    let work = support.scratch(ctx, f"prelink-{index}")?
+    make_audit_tools(work / "tools")?
+    let bin = work / "tools/bin"
+    (bin / "archive_report").write("File: libexample.a(one.o)\nclang\n")?
+    (work / "libexample.a").write("archive")?
+    let fake = work / "fake"
+    fake.mkdir()?
+    let linker = fake / "ld.lld"
+    linker.write(FAKE_LINKER)?
+    linker.chmod(0o755)?
+    (fake / "probe.status").write(f"{item.probe}")?
+    (fake / "final.status").write(f"{item.final}")?
+    (fake / "probe.extract").write(header + "main.o\tlibexample.a(one.o)\tentry\n")?
+    if let member = item.member {
+      (fake / "final.extract").write(if member == "" { "" } else { f"{header}main.o\t{member}\tentry\n" })?
+    }
+    let output = work / "final"
+    let command = [
+      linker.display(), "-o", output.display(), "-Map", "=", (work / "final.map").display(),
+      f"--why-extract={work.display()}/final.extract", f"--dependency-file={work.display()}/final.d", "main.o",
+    ]
+    match prelink_in(work, bin, command) {
+      Ok(code) => {
+        assert item.message == "", f"case {index}: accepted"
+        assert code == item.code, f"case {index}: exit {code}"
+      }
+      Err(failure) => assert item.message != "" and item.message in failure.message, f"case {index}: {failure.message}"
+    }
+    assert common.exists(output) == item.kept, f"case {index}: output kept"
+    for entry in fs.children(work)? {
+      assert !entry.name.starts_with("link-audit-"), f"case {index}: probe directory left behind"
+    }
+    let calls = (fake / "calls").read_text()?
+    let expected_runs = if item.probe == 0 { 2 } else { 1 }
+    assert common.count_text(calls, "\n--\n") == expected_runs, f"case {index}: {calls}"
+    if item.probe == 0 {
+      assert calls.ends_with(command[1..command.len()].join(separator: "\n") + "\n--\n"), calls
+    }
+    let probe_call = calls.lines()[0..8].join(separator: "\n")
+    assert !(output.display() + "\n" in probe_call) and !("final.map" in probe_call) and !("final.extract" in probe_call) and !("final.d" in probe_call), probe_call
+  }
+}
+
+test prelink_refuses_incomplete_commands_before_linking { |ctx|
+  let work = support.scratch(ctx, "prelink-incomplete")?
+  let linker = work / "ld.lld"
+  linker.write(r"""#!/bin/sh
+touch "${0%/*}/called"
+""")?
+  linker.chmod(0o755)?
+  let name = linker.display()
+  for command in [
+    [name],
+    [name, "-o"],
+    [name, "-o", "final", "-Map"],
+    [name, "-o", "final", "-Map", "=", "final.map"],
+  ] {
+    match prelink_in(work, work, command) {
+      Ok(_) => test.fail("incomplete link command accepted"),
+      Err(failure) => assert failure.message == "link command lacks output or extraction evidence", failure.message
+    }
+  }
+  assert !common.exists(work / "called"), "the linker ran"
+}
+
+test macho_extraction_rejects_escaping_and_special_members { |ctx|
+  let scratch = support.scratch(ctx, "macho-members")?
+  let cases = [
+    {name: "absolute", script: "ln -s /etc/passwd top/link", message: ""},
+    {name: "escaping", script: "ln -s ../../outside top/link", message: ""},
+    {name: "hardlink", script: "printf x > top/a; ln top/a top/b", message: "hard link"},
+    {name: "special", script: "mkfifo top/pipe", message: "unsupported archive member"},
+  ]
+  for item in cases {
+    let root = scratch / item.name
+    (root / "top").mkdir(parents: true)?
+    let packed = scratch / f"{item.name}.tar"
+    let _ = common.run_checked(["sh", "-ec", item.script + "; tar -cf \"$1\" top", "sh", packed.display()], cwd: root)?
+    let destination = scratch / f"out-{item.name}"
+    match audit_lib.extract_macho_archive(packed, destination) {
+      Ok(_) => test.fail(f"unsafe archive accepted: {item.name}"),
+      Err(failure) => assert item.message in failure.message, failure.message
+    }
+    assert !common.lstat_exists(destination / "top"), f"{item.name}: extracted before validation"
+  }
 }

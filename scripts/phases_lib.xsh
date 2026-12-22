@@ -265,3 +265,14 @@ export proc qualify_generation(
   link.rename(to: store / "active", overwrite: true)?
   Ok(final)
 }
+
+## The output digest a phase record carries, or a failure when it has none.
+export proc recorded_digest(record: Map[Any]) -> Result[Str, Error] {
+  match record.get("output_digest") ?? null {
+    text is Str => {
+      if text != "" { return Ok(text) }
+    }
+    else => {}
+  }
+  fail "phase record lacks an output digest"
+}

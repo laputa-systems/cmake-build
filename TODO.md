@@ -1,5 +1,5 @@
 Prefix: CMKB
-Next: 5
+Next: 6
 
 # Open work
 ### CMKB-1 · P3 · Cover user-visible timing regressions with valid gates
@@ -38,3 +38,11 @@ Next: 5
 - **Fix with:** bench-pyramid
 - **Effort:** L
 
+### CMKB-5 · P2 · Restore the TLS 1.2 client case
+
+- **Area:** TLS qualification
+- **Where:** tests/tls/cases.xsh
+- **Problem:** The Python suite pinned the fixture server to TLS 1.2 for one case and TLS 1.3 for the rest. XSH's `tls_accept` has no protocol version argument, so every case now negotiates TLS 1.3 and a client that lost TLS 1.2 support would pass.
+- **Recommendation:** Add minimum and maximum versions to XSH's `tls_accept`, move the pinned runtime to that release, then pin a version in every case and add the TLS 1.2 one back.
+- **Fix with:** reference-parity
+- **Effort:** S

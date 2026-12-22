@@ -28,6 +28,7 @@ proc main() -> Result[Unit, Error] {
     headers_timeout: 15s,
     body_idle_timeout: 15s,
     max_body_bytes: 1,
+    truncate_body: true,
   })
   match probe {
     Ok(_) => {}

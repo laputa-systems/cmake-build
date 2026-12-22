@@ -467,7 +467,7 @@ proc configure_inside(description: targets_lib.Target) -> Result[Int, Error] {
   let phases = phases_lib.PhaseCache(root: target_root(description) / "phases")
   let prepared = target_root(description) / "phases/prepare"
   let prepare_record = match json.decode((prepared / "phase.json").read_text()?) { Ok(value) => value.require(Map[Any])?, Err(failure) => { fail failure.message } }
-  let prepare_digest = match prepare_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let prepare_digest = phases_lib.recorded_digest(prepare_record)?
   let tc = prepared / "toolchain"
   let _ = toolchain_lib.verify(tc, description)?
   let image = sandbox_lib.image_fingerprint(lock, description, dockerfile)?
@@ -484,7 +484,7 @@ proc configure_inside(description: targets_lib.Target) -> Result[Int, Error] {
   let bootstrap_action_ref: phases_lib.PhaseAction = bootstrap_action
   let built = phases_lib.phase_run(phases, "bootstrap", inputs_map, bootstrap_context, bootstrap_action_ref)?
   let built_record = match json.decode((built.directory / "phase.json").read_text()?) { Ok(value) => value.require(Map[Any])?, Err(failure) => { fail failure.message } }
-  let built_digest = match built_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let built_digest = phases_lib.recorded_digest(built_record)?
   var configure_inputs: Map[Str] = {}
   configure_inputs = configure_inputs.set("bootstrap", built_digest)
   configure_inputs = configure_inputs.set("image", image)
@@ -563,7 +563,7 @@ proc darwin_stage(description: targets_lib.Target, cmake_phase: Path) -> Result[
   }
   let phases = phases_lib.PhaseCache(root: darwin_lib.phases_root(root, description))
   let cmake_record = match json.decode((cmake_phase / "phase.json").read_text()?) { Ok(value) => value.require(Map[Any])?, Err(failure) => { fail failure.message } }
-  let cmake_digest = match cmake_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let cmake_digest = phases_lib.recorded_digest(cmake_record)?
   let prepared = phases.root / "prepare"
   var inputs_map: Map[Str] = {}
   inputs_map = inputs_map.set("cmake", cmake_digest)
@@ -607,6 +607,8 @@ proc build_inside(description: targets_lib.Target, mode: Str) -> Result[Int, Err
   if !("cmake-source" in sources) or !("rustls-ffi-source" in sources) {
     fail "source lock lacks CMake or Rustls"
   }
+  let cmake_source = sources["cmake-source"]
+  let rustls_source = sources["rustls-ffi-source"]
   let inventory = inputs_lib.verify_inventory(root / "patches")?
   let prepared = target_root(description) / "phases/prepare"
   let bootstrap_directory = target_root(description) / "phases/bootstrap"
@@ -621,8 +623,8 @@ proc build_inside(description: targets_lib.Target, mode: Str) -> Result[Int, Err
   for item in inventory { patch_rows += [[item.name, item.sha256]] }
   let lock = inputs_lib.load_bootstrap(bootstrap_lock)?
   var inputs_map: Map[Str] = {}
-  inputs_map = inputs_map.set("prepare", match prepare_record.get("output_digest") ?? null { text is Str => text, else => "" })
-  inputs_map = inputs_map.set("bootstrap", match bootstrap_record.get("output_digest") ?? null { text is Str => text, else => "" })
+  inputs_map = inputs_map.set("prepare", phases_lib.recorded_digest(prepare_record)?)
+  inputs_map = inputs_map.set("bootstrap", phases_lib.recorded_digest(bootstrap_record)?)
   inputs_map = inputs_map.set("rustls", rust_digest)
   inputs_map = inputs_map.set("patches", common.identity_text(common.canonical_json(patch_rows)?))
   inputs_map = inputs_map.set("image", sandbox_lib.image_fingerprint(lock, description, dockerfile)?)
@@ -632,17 +634,8 @@ proc build_inside(description: targets_lib.Target, mode: Str) -> Result[Int, Err
     inputs_map = inputs_map.set("compiler_cache", rust_lib.wrapper_identity(work_dir / "tmp/build-kache")?)
   }
   let phases = phases_lib.PhaseCache(root: target_root(description) / "phases")
-  var cmake_version = "4.4.5"
-  var found_cmake = false
-  for item in inputs_lib.load_sources(sources_lock)? {
-    if item.name == "cmake-source" { cmake_version = item.version; found_cmake = true }
-  }
-  let _ = found_cmake
-  var rustls_version = "0.15.7"
-  for item in inputs_lib.load_sources(sources_lock)? {
-    if item.name == "rustls-ffi-source" { rustls_version = item.version }
-  }
-  let context = BuildContext(bootstrap: bootstrap_directory, prepared:, archive:, inventory:, description:, cmake_version:, rustls_version:, mode:, kache: work_dir / "tmp/build-kache", compiler_cache: work_dir / "compiler-cache" / description.triple)
+  let context = BuildContext(bootstrap: bootstrap_directory, prepared:, archive:, inventory:, description:,
+    cmake_version: cmake_source.version, rustls_version: rustls_source.version, mode:, kache: work_dir / "tmp/build-kache", compiler_cache: work_dir / "compiler-cache" / description.triple)
   let action: phases_lib.PhaseAction = cmake_action
   let result = phases_lib.phase_run(phases, "cmake", inputs_map, context, action)?
   let state = if result.reused { "reused" } else { "built" }
@@ -756,8 +749,8 @@ proc run_test(description: targets_lib.Target, suite: Str, in_container: Bool, p
       }
       let lock = inputs_lib.load_bootstrap(bootstrap_lock)?
       var inputs_map: Map[Str] = {}
-      inputs_map = inputs_map.set("prepare", match prepare_record.get("output_digest") ?? null { text is Str => text, else => "" })
-      inputs_map = inputs_map.set("bootstrap", match bootstrap_record.get("output_digest") ?? null { text is Str => text, else => "" })
+      inputs_map = inputs_map.set("prepare", phases_lib.recorded_digest(prepare_record)?)
+      inputs_map = inputs_map.set("bootstrap", phases_lib.recorded_digest(bootstrap_record)?)
       inputs_map = inputs_map.set("image", sandbox_lib.image_fingerprint(lock, description, dockerfile)?)
       inputs_map = inputs_map.set("controller", controller_digest()?)
       let context = ReferenceContext(bootstrap: bootstrap_directory, prepared:, description:, version:)
@@ -773,7 +766,7 @@ proc run_test(description: targets_lib.Target, suite: Str, in_container: Bool, p
       if item.name == "cmake-source" { version = item.version }
     }
     var license_inputs: Map[Str] = {}
-    license_inputs = license_inputs.set("cmake", match record.get("output_digest") ?? null { text is Str => text, else => "" })
+    license_inputs = license_inputs.set("cmake", phases_lib.recorded_digest(record)?)
     license_inputs = license_inputs.set("controller", controller_digest()?)
     license_inputs = license_inputs.set("licenses", common.tree_digest(root / "licenses")?)
     license_inputs = license_inputs.set("notice", common.digest_file(root / "NOTICE")?.sha256?)
@@ -867,8 +860,8 @@ proc package_inside(description: targets_lib.Target, commit: Str) -> Result[Path
   let cmake_record = match json.decode((cmake_phase / "phase.json").read_text()?) { Ok(value) => value.require(Map[Any])?, Err(failure) => { fail failure.message } }
   let stage_phase = phases / "stage"
   let stage_record = match json.decode((stage_phase / "phase.json").read_text()?) { Ok(value) => value.require(Map[Any])?, Err(failure) => { fail failure.message } }
-  let cmake_digest = match cmake_record.get("output_digest") ?? null { text is Str => text, else => "" }
-  let stage_digest = match stage_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let cmake_digest = phases_lib.recorded_digest(cmake_record)?
+  let stage_digest = phases_lib.recorded_digest(stage_record)?
   let cmake_inputs = match cmake_record.get("inputs") ?? null { map_value is Map[Any] => map_value, else => map_empty() }
   if (cmake_inputs.get("mode") ?? null) != common.identity_text("qualification") {
     fail "packaging requires an uncached qualification build"

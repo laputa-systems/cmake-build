@@ -372,7 +372,7 @@ export proc check_link_trace(
     Ok(value) => value
     Err(failure) => { fail f"{work}: {failure.message}" }
   }
-  let loader = match (sysroot_resolved / target.musl_loader[1..target.musl_loader.byte_len()]).resolve() {
+  let loader = match common.resolve_loose(sysroot_resolved / target.musl_loader[1..target.musl_loader.byte_len()]) {
     Ok(value) => value
     Err(failure) => { fail f"{target.musl_loader}: {failure.message}" }
   }

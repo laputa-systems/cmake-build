@@ -546,17 +546,13 @@ export proc parity_qualify(root: Path, phase: Path, image: Str, target: targets_
   for name in files {
     let before = baseline / "graph suite" / name
     let after = candidate / "graph suite" / name
-    let changed = match diff.unified(before, after) {
-      Ok(value) => value.hunks > 0,
-      Err(_) => true,
+    let compared = match diff.unified(before, after) {
+      Ok(value) => value,
+      Err(failure) => { fail f"cannot compare {name}: {failure.message}" }
     }
-    if changed {
+    if compared.hunks > 0 {
       difference_count += 1
-      let text = match diff.unified(before, after) {
-        Ok(value) => value.text,
-        Err(failure) => f"cannot compare {name}: {failure.message}\n",
-      }
-      sections += [f"### {name}", "", "```diff", rstrip_ws(text), "```", ""]
+      sections += [f"### {name}", "", "```diff", rstrip_ws(compared.text), "```", ""]
     }
   }
   if difference_count == 0 {

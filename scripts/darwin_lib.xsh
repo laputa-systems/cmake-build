@@ -485,8 +485,12 @@ export proc build_rustls(
   inputs = inputs.set("tools", rust_lib.phase_digest(rust_root / "phases/tools")?)
   inputs = inputs.set("vendor", rust_lib.phase_digest(vendored_pair.vendored)?)
   inputs = inputs.set("prepare", rust_lib.phase_digest(prepared)?)
-  inputs = inputs.set("implementation", common.digest_file(root / "scripts/rust_lib.xsh")?.sha256)
-  let sdk_root = sdk()?
+  var implementation = ""
+  for name in ["darwin_lib.xsh", "rust_lib.xsh"] {
+    implementation += common.digest_file(root / "scripts" / name)?.sha256
+  }
+  inputs = inputs.set("implementation", common.identity_text(implementation))
+  let sdk_root = common.read_json(prepared / "sdk.json")?.require(Map[Any])?
   let sdk_path = match sdk_root.get("path") ?? null { text is Str => text, else => "" }
   let phases = phases_lib.PhaseCache(root: rust_root / "phases")
   let context = DarwinRustContext(tools: vendored_pair.tools, vendored: vendored_pair.vendored, target:, rust_root:, work:, prepared:, sdk_path:)
@@ -552,7 +556,7 @@ export proc bootstrap(
     Ok(value) => value.require(Map[Any])?
     Err(failure) => { fail failure.message }
   }
-  let prepare_digest = match prepare_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let prepare_digest = phases_lib.recorded_digest(prepare_record)?
   var inputs: Map[Str] = {}
   inputs = inputs.set("prepare", prepare_digest)
   inputs = inputs.set("ninja", ninja.sha256)
@@ -691,7 +695,7 @@ export proc build_cmake(
     Ok(value) => value.require(Map[Any])?
     Err(failure) => { fail failure.message }
   }
-  let prepare_digest = match prepare_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let prepare_digest = phases_lib.recorded_digest(prepare_record)?
   let sdk_root = match json.decode((prepared / "sdk.json").read_text()?) {
     Ok(value) => value.require(Map[Any])?
     Err(failure) => { fail failure.message }
@@ -810,8 +814,8 @@ export proc package_archive(
     Ok(value) => value.require(Map[Any])?
     Err(_) => { fail "staged CMake phase record is missing" }
   }
-  let cmake_digest = match cmake_record.get("output_digest") ?? null { text is Str => text, else => "" }
-  let stage_digest = match stage_record.get("output_digest") ?? null { text is Str => text, else => "" }
+  let cmake_digest = phases_lib.recorded_digest(cmake_record)?
+  let stage_digest = phases_lib.recorded_digest(stage_record)?
   if common.exists(cmake_phase / "state.json") or common.tree_digest(cmake_phase, exclude: ["phase.json", "state.json"])? != cmake_digest {
     fail "built CMake no longer matches its phase record"
   }
@@ -906,8 +910,8 @@ export proc package_archive(
   toolchain_meta = toolchain_meta.set("compiler", compiler)
   var dependencies_meta: Map[Any] = {}
   dependencies_meta = dependencies_meta.set("native", "Mach-O audit: system libraries only, no RPATH, deployment floor enforced")
-  dependencies_meta = dependencies_meta.set("rustls", closures.rustls.split(separator: "\n"))
-  dependencies_meta = dependencies_meta.set("rust_std", closures.std.split(separator: "\n"))
+  dependencies_meta = dependencies_meta.set("rustls", closures.rustls.lines())
+  dependencies_meta = dependencies_meta.set("rust_std", closures.std.lines())
   dependencies_meta = dependencies_meta.set("build_inputs", build_inputs)
   var build_meta: Map[Any] = {}
   build_meta = build_meta.set("mode", "qualification")

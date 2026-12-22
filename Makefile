@@ -3,7 +3,7 @@ XSH ?= sh bootstrap/buildlib-tasks
 XSHT ?= sh bootstrap/xsht
 TARGET ?=
 TARGET_ARG = $(if $(TARGET),--target $(TARGET))
-TEST_XSH = tests/acceptance/archive/run.xsh tests/acceptance/basic/run.xsh tests/acceptance/graph/run.xsh $(if $(wildcard tests/acceptance/network/run.xsh),tests/acceptance/network/run.xsh tests/acceptance/network/internet/run.xsh) tests/benchmark/run.xsh tests/fixtures/provenance/run.xsh tests/projects/run.xsh tests/projects/upstream.xsh tests/tls/cases.xsh tests/tls/run.xsh
+TEST_XSH = tests/acceptance/archive/run.xsh tests/acceptance/basic/run.xsh tests/acceptance/graph/run.xsh $(if $(wildcard tests/acceptance/network/run.xsh),tests/acceptance/network/run.xsh tests/acceptance/network/server.xsh tests/acceptance/network/internet/run.xsh) tests/benchmark/run.xsh tests/fixtures/provenance/run.xsh tests/projects/run.xsh tests/projects/upstream.xsh tests/tls/cases.xsh tests/tls/run.xsh
 TEST_CI_TARGET = x86_64-unknown-linux-musl
 
 .PHONY: test test-native test-ci build verify lint clean fetch package repro controller-test reproduction-git-test setup bench bench-check bench-list

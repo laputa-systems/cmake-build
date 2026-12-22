@@ -357,7 +357,11 @@ proc provenance_run(toolchain_value: Path, sysroot_value: Path, target_triple: S
   ], work, env_map)?
   match toolchain_lib.check_link_trace(contaminated_trace, toolchain, contaminated_sysroot, work, target) {
     Ok(_) => { fail "sysroot object passed the link provenance check" }
-    Err(_) => {}
+    Err(failure) => {
+      if !("resolved from the sysroot" in failure.message) {
+        fail f"sysroot object was refused for another reason: {failure.message}"
+      }
+    }
   }
   checks += ["wrong-machine object and sysroot link input rejected"]
 

@@ -601,3 +601,15 @@ test license_closure_and_distribution_staging { |ctx|
   let expected_artifact = "{\n  \"cmake_version\": \"4.4.5\",\n  \"qualification\": \"pending\",\n  \"target\": \"target\"\n}\n"
   assert (docs / "artifact.json").read_text()? == expected_artifact, (docs / "artifact.json").read_text()?
 }
+
+test recorded_digest_refuses_records_without_one {
+  var record: Map[Any] = {}
+  record = record.set("output_digest", support.repeated("a", 64))
+  assert phases_lib.recorded_digest(record)? == support.repeated("a", 64), "recorded digest"
+  for broken in [{schema: 1}.require(Map[Any])?, {output_digest: ""}.require(Map[Any])?, {output_digest: 7}.require(Map[Any])?] {
+    match phases_lib.recorded_digest(broken) {
+      Ok(_) => test.fail("a record without a digest was accepted"),
+      Err(failure) => assert failure.message == "phase record lacks an output digest", failure.message
+    }
+  }
+}

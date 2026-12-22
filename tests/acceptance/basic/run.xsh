@@ -160,11 +160,12 @@ include(CPack)
       let packages = work / "packages"
       packages.mkdir()?
       let _ = expect_success([(prefix / "bin/cpack").display(), "--config", (build / "CPackConfig.cmake").display(), "-G", "TGZ", "-B", packages.display()], work, env_map, 120)?
-      var found_archive: Path? = null
+      var archives: List[Path] = []
       for child in fs.children(packages)? {
-        if child.name.ends_with(".tar.gz") { found_archive = child.path }
+        if child.name.ends_with(".tar.gz") { archives += [child.path] }
       }
-      let archive_file = if let value = found_archive { value } else { fail "CPack did not create a TGZ archive" }
+      if archives.len() != 1 { fail "CPack did not create exactly one TGZ archive" }
+      let archive_file = archives[0]
       var archive_names: List[Str] = []
       let listing = archive.list(archive_file, .Tar, compression: .Gzip)? |> collect()
       for entry in listing { archive_names += [entry.path.display()] }

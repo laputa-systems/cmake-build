@@ -135,12 +135,8 @@ proc parse_report(text: Str) -> Result[ParsedElf, Error] {
   Ok(ParsedElf(programs:, dynamics:, sections:))
 }
 
-proc has_match(pattern: Str, text: Str) -> Bool {
-  let compiled = match regex.compile(pattern) {
-    Ok(value) => value
-    Err(_) => { return false }
-  }
-  compiled.find(text).len() > 0
+proc has_match(pattern: Str, text: Str) -> Result[Bool, Error] {
+  Ok(regex.compile(pattern)?.find(text).len() > 0)
 }
 
 ## Audit one ELF executable's hardening, linkage and provenance.
@@ -229,11 +225,11 @@ export proc audit_elf(binary: Path, target: targets_lib.Target, tools: Path) -> 
     fail "ELF contains GCC compiler provenance"
   }
   let symbols = run_tool(tools / "llvm-nm", [binary.display()])?
-  if has_match(r"(?m)\s(?:OPENSSL_|SSL_|EVP_|BIO_|X509_|CRYPTO_|PEM_|ASN1_|ERR_get_error|ERR_error_string|ERR_peek_error|ERR_clear_error)[A-Za-z0-9_]*$", symbols) {
+  if has_match(r"(?m)\s(?:OPENSSL_|SSL_|EVP_|BIO_|X509_|CRYPTO_|PEM_|ASN1_|ERR_get_error|ERR_error_string|ERR_peek_error|ERR_clear_error)[A-Za-z0-9_]*$", symbols)? {
     fail "ELF contains OpenSSL API symbols"
   }
   let string_output = run_tool(tools / "llvm-strings", [binary.display()])?
-  if has_match(r"GLIBC_[0-9]|GLIBCXX_[0-9]|CXXABI_[0-9]|\blib(?:gcc(?:_s)?|stdc\+\+|ssl|crypto)\.(?:so|a)", string_output) {
+  if has_match(r"GLIBC_[0-9]|GLIBCXX_[0-9]|CXXABI_[0-9]|\blib(?:gcc(?:_s)?|stdc\+\+|ssl|crypto)\.(?:so|a)", string_output)? {
     fail "ELF contains an unapproved runtime or OpenSSL library"
   }
   let version_identifiers = ["openssl", "openssl/", "archive_openssl_version"]
@@ -247,7 +243,7 @@ export proc audit_elf(binary: Path, target: targets_lib.Target, tools: Path) -> 
       fail "ELF contains unapproved OpenSSL text"
     }
   }
-  if has_match(r"/home/|/src/\.work(?:/|\b)|\.work/", string_output) {
+  if has_match(r"/home/|/src/\.work(?:/|\b)|\.work/", string_output)? {
     fail "ELF contains a build-host path"
   }
   Ok(())
@@ -537,11 +533,11 @@ export proc audit_macho(binary: Path, target: targets_lib.Target, build_root: Pa
     fail f"{binary}: minos {major}.{minor} does not match deployment target {target.deployment_target}"
   }
   let symbols = macho_run(["nm", "-gU", binary.display()])?
-  if has_match(r"(?m)\b(?:OPENSSL_|SSL_|EVP_|BIO_|X509_|CRYPTO_|PEM_|ASN1_|ERR_get_error|ERR_error_string|ERR_peek_error|ERR_clear_error)[A-Za-z0-9_]*$", symbols) {
+  if has_match(r"(?m)\b(?:OPENSSL_|SSL_|EVP_|BIO_|X509_|CRYPTO_|PEM_|ASN1_|ERR_get_error|ERR_error_string|ERR_peek_error|ERR_clear_error)[A-Za-z0-9_]*$", symbols)? {
     fail f"{binary} contains OpenSSL API symbols"
   }
   let string_output = macho_run(["strings", "-a", binary.display()])?
-  if has_match(r"/Users/|/home/|\.work/|/src/\.work", string_output) {
+  if has_match(r"/Users/|/home/|\.work/|/src/\.work", string_output)? {
     fail f"{binary} contains a build-host path"
   }
   if let root_path = build_root {
@@ -558,7 +554,7 @@ export proc audit_macho(binary: Path, target: targets_lib.Target, build_root: Pa
       fail f"{binary} contains unapproved OpenSSL text"
     }
   }
-  if has_match(r"(?m)\b(?:lib(?:gcc(?:_s)?|stdc\+\+|ssl|crypto))\.(?:so|a|dylib)", string_output) {
+  if has_match(r"(?m)\b(?:lib(?:gcc(?:_s)?|stdc\+\+|ssl|crypto))\.(?:so|a|dylib)", string_output)? {
     fail f"{binary} contains an unapproved runtime or OpenSSL library"
   }
   Ok(())

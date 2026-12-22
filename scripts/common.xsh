@@ -145,7 +145,7 @@ export proc read_json(target: Path) -> Result[Any, Error] {
 export proc write_json_sorted(target: Path, value: Any) -> Result[Unit, Error] {
   let rendered = json.encode(value, pretty: true)?
   target.parent().mkdir(parents: true)?
-  target.write(rendered + "\n")?
+  target.write_atomic(rendered + "\n")?
   Ok(())
 }
 

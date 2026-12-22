@@ -114,3 +114,66 @@ test rust_static_build_requires_sealed_container { |ctx|
     }
   }
 }
+
+const FAKE_CARGO = r"""#!/bin/sh
+dir=${0%/*}
+printf '%s\n' "$@" > "$dir/arguments"
+pwd > "$dir/directory"
+env > "$dir/environment"
+cat "$CARGO_HOME/config.toml" > "$dir/config"
+cat "$dir/graph"
+exit "$(cat "$dir/status")"
+"""
+
+test rust_vendored_check_queries_the_locked_offline_graph { |ctx|
+  let scratch = support.scratch(ctx, "rust-vendored")?
+  let tools = scratch / "toolchain/bin"
+  tools.mkdir(parents: true)?
+  let cargo = tools / "cargo"
+  cargo.write(FAKE_CARGO)?
+  cargo.chmod(0o755)?
+  let vendored = scratch / "vendored"
+  let project = vendored / "source/rustls"
+  project.mkdir(parents: true)?
+  (project / "Cargo.toml").write("[package]\n")?
+  let work = scratch / "work"
+  work.mkdir()?
+  let triple = "aarch64-unknown-linux-musl"
+  let rev = rust_lib.GRAVIOLA_REVISION
+  let source = f"https://github.com/laputa-systems/graviola?rev={rev}#{rev[0..8]}"
+  let good = f"rustls-ffi v0.15.7 ({source})\nrustls-graviola v0.4.0 ({source})\ngraviola v0.4.5 ({source})\n"
+  (tools / "status").write("0")?
+  (tools / "graph").write(good)?
+  env ({RUSTFLAGS: "from-host"}) { rust_lib.check_vendored(vendored, tools, triple, work) }?
+  let expected = [
+    "tree", "--manifest-path", (project / "Cargo.toml").display(), "--locked", "--offline",
+    "--no-default-features", "--features", "graviola", "--target", triple, "-e", "normal",
+    "--prefix", "none", "--format", "{p}",
+  ]
+  assert (tools / "arguments").read_text()?.lines() == expected, (tools / "arguments").read_text()?
+  assert (tools / "directory").read_text()?.trim() == project.display(), "working directory"
+  let environment = (tools / "environment").read_text()?.lines()
+  assert f"RUSTC={tools.display()}/rustc" in environment, "RUSTC"
+  assert "RUSTC_WRAPPER=" in environment, "RUSTC_WRAPPER"
+  assert !("RUSTFLAGS=from-host" in environment), "host RUSTFLAGS reached Cargo"
+  let config = (tools / "config").read_text()?
+  assert (vendored / "vendor").display() in config and rev in config, config
+  assert (fs.children(work)? |> collect()).len() == 0, "Cargo home left behind"
+
+  (tools / "graph").write(good + "ring v1.0.0\n")?
+  match rust_lib.check_vendored(vendored, tools, triple, work) {
+    Ok(_) => test.fail("forbidden dependency accepted"),
+    Err(failure) => assert "ring" in failure.message, failure.message
+  }
+  (tools / "graph").write(good)?
+  (tools / "status").write("7")?
+  match rust_lib.check_vendored(vendored, tools, triple, work) {
+    Ok(_) => test.fail("failed Cargo query accepted"),
+    Err(_) => {}
+  }
+  (vendored / "source/second").mkdir()?
+  match rust_lib.check_vendored(vendored, tools, triple, work) {
+    Ok(_) => test.fail("two source projects accepted"),
+    Err(failure) => assert failure.message == "vendored Rustls source has an invalid layout", failure.message
+  }
+}

@@ -55,6 +55,7 @@ proc invoke(
     cpu_seconds = result.cpu_seconds
     max_rss_kib = result.max_rss_kib
   } else {
+    output.write("")?
     let plan = process.command_argv(command[0], command, cwd: root, env: base_env, env_clear: true,
       stdout: output, stderr: output, stdout_append: true, stderr_append: true, new_session: true)
     let timed = time.measure(plan)?

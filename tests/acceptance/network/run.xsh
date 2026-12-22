@@ -32,36 +32,6 @@ proc read_request(connection: TcpConnection) -> Result[Str, Error] {
   request
 }
 
-proc handle_http(connection: TcpConnection, certificate: Path, key: Path, body: Bytes) -> Result[Unit, Error] {
-  defer connection.close()
-  match connection.tls_accept(cert_chain: certificate, key: key, timeout: 10s) {
-    Ok(_) => {}
-    Err(failure) => { fail f"TLS accept failed: {failure.message}" }
-  }
-  let request = read_request(connection)?
-  let first_line = request.lines()[0]
-  let pieces = first_line.split(separator: " ")
-  let path = if pieces.len() >= 2 { pieces[1] } else { "/" }
-  var response = ""
-  if path == "/redirect" {
-    response = "HTTP/1.1 302 Found\r\nLocation: /payload\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-  } else {
-    response = f"HTTP/1.1 200 OK\r\nContent-Length: {body.len()}\r\nConnection: close\r\n\r\n"
-  }
-  match connection.send(bytes.from_text(response)) {
-    Ok(_) => {}
-    Err(failure) => { fail f"cannot send response headers: {failure.message}" }
-  }
-  if path != "/redirect" {
-    match connection.send(body) {
-      Ok(_) => {}
-      Err(failure) => { fail f"cannot send response body: {failure.message}" }
-    }
-  }
-  let _ = connection.shutdown()
-  Ok(())
-}
-
 proc relay(client: TcpConnection, upstream: TcpConnection) -> Result[Unit, Error] {
   var idle = 0
   loop {
@@ -127,11 +97,8 @@ proc download(
   environment: Map[Str],
   expected_hash: Str,
   success: Bool,
-  tls_listener: TcpListener,
   proxy_listener: TcpListener?,
   server_port: Int,
-  certificate: Path,
-  key: Path,
   fixtures: Path,
   work: Path,
   base_env: Map[Str],
@@ -166,17 +133,11 @@ proc download(
   let body = bytes.from_text("local TLS payload\n")
   let started = time.monotonic()?
   var status: Status? = null
-  let proxy_mode = proxy_listener != null
   var proxy_connections = 0
   while status == null {
     let done = process.wait_timeout([child], 10ms)?
     if let completed = done {
       status = completed.status
-    }
-    match tls_listener.accept(timeout: 10ms) {
-      Ok(connection) => { handle_http(connection, certificate, key, body)? }
-      Err(NetError.Timeout) => {}
-      Err(failure) => { fail f"TLS listener failed: {failure.message}" }
     }
     if let proxy = proxy_listener {
       match proxy.accept(timeout: 10ms) {
@@ -196,6 +157,7 @@ proc download(
   }
   let final_status = if let value = status { value } else { fail f"{name}: child produced no status" }
   let code = if final_status.exited() { final_status.exit_code()? } else if final_status.signaled() { 128 + final_status.signal_number()? } else { 127 }
+  let stdout = out_file.read_text()?
   let stderr = err_file.read_text()?
   out_file.remove(missing_ok: true)?
   err_file.remove(missing_ok: true)?
@@ -210,12 +172,23 @@ proc download(
     }
   }
   if !correct {
-    fail f"{name}: exit {code}\n{stderr}"
+    fail f"{name}: exit {code}\n{stdout}\n{stderr}"
   }
   let label = if success { "success" } else { "expected failure" }
   print f"{name}: {label}"
-  let _ = proxy_mode
   Ok(DownloadResult(proxy_connections:))
+}
+
+proc wait_for_port(port_file: Path, server: ProcessHandle, server_log: Path) -> Result[Int, Error] {
+  for _ in range(200) {
+    if port_file.is_file() ?? false {
+      return port_file.read_text()?.trim().parse_int()
+    }
+    if let done = process.wait_timeout([server], 50ms)? {
+      fail f"fixture server stopped before it listened :\n{server_log.read_text()?}"
+    }
+  }
+  fail "fixture server did not report its port"
 }
 
 proc main() -> Result[Unit, Error] {
@@ -229,15 +202,17 @@ proc main() -> Result[Unit, Error] {
   let _ = fs.copy_file(fixtures / "ca.pem", certs / "ca.pem", overwrite: true)?
   let certificate = fixtures / "server.pem"
   let key = fixtures / "server.key"
-  let tls_listener = net.listen("127.0.0.1", 0)?
-  defer tls_listener.close()
-  let server_port = tls_listener.port
+  let port_file = work / "server.port"
+  let server_log = work / "server.log"
+  let server_argv = [applet.current_exe()?.display(), "/suite/server.xsh", certificate.display(), key.display(), port_file.display()]
+  let server_plan = process.command_argv(server_argv[0], server_argv, cwd: work, stdout: server_log, stderr: server_log, new_session: true)
+  let server = spawn server_plan ?
+  defer { let _ = server.cancel(signal: "KILL", kill_after: 0ms) }
+  let server_port = wait_for_port(port_file, server, server_log)?
   let proxy_listener = net.listen("127.0.0.1", 0)?
   defer proxy_listener.close()
   let proxy_port = proxy_listener.port
   let digest = hash.sha256(bytes.from_text("local TLS payload\n")).hex()
-  let body = bytes.from_text("local TLS payload\n")
-  let _ = body
   let empty_vars: Map[Str] = {}
   let empty_env: Map[Str] = {}
   let calls = [
@@ -249,30 +224,30 @@ proc main() -> Result[Unit, Error] {
   ]
   for item in calls {
     let _ = download(item.name, item.host, item.path, item.ca, item.vars, item.env, item.hash, item.success,
-      tls_listener, null, server_port, certificate, key, fixtures, work, base_env)?
+      null, server_port, fixtures, work, base_env)?
   }
   var cert_file_env: Map[Str] = {}
   cert_file_env = cert_file_env.set("SSL_CERT_FILE", (fixtures / "ca.pem").display())
   let _ = download("ssl-cert-file", "localhost", "/payload", "", empty_vars, cert_file_env, "", true,
-    tls_listener, null, server_port, certificate, key, fixtures, work, base_env)?
+    null, server_port, fixtures, work, base_env)?
   var cert_dir_env: Map[Str] = {}
   cert_dir_env = cert_dir_env.set("SSL_CERT_DIR", certs.display())
   let _ = download("ssl-cert-dir", "localhost", "/payload", "", empty_vars, cert_dir_env, "", true,
-    tls_listener, null, server_port, certificate, key, fixtures, work, base_env)?
+    null, server_port, fixtures, work, base_env)?
   let _ = download("default-verification", "localhost", "/payload", "", empty_vars, empty_env, "", false,
-    tls_listener, null, server_port, certificate, key, fixtures, work, base_env)?
+    null, server_port, fixtures, work, base_env)?
   var verify_off: Map[Str] = {}
   verify_off = verify_off.set("CMAKE_TLS_VERIFY", "OFF")
   let _ = download("verify-off", "localhost", "/payload", "", verify_off, empty_env, "", true,
-    tls_listener, null, server_port, certificate, key, fixtures, work, base_env)?
+    null, server_port, fixtures, work, base_env)?
   var verify_on: Map[Str] = {}
   verify_on = verify_on.set("CMAKE_TLS_VERIFY", "ON")
   let _ = download("verify-on", "localhost", "/payload", "other.pem", verify_on, empty_env, "", false,
-    tls_listener, null, server_port, certificate, key, fixtures, work, base_env)?
+    null, server_port, fixtures, work, base_env)?
   var proxy_env: Map[Str] = {}
   proxy_env = proxy_env.set("https_proxy", f"http://127.0.0.1:{proxy_port}")
   let proxy_result = download("https-proxy", "localhost", "/payload", "ca.pem", empty_vars, proxy_env, "", true,
-    tls_listener, proxy_listener, server_port, certificate, key, fixtures, work, base_env)?
+    proxy_listener, server_port, fixtures, work, base_env)?
   if proxy_result.proxy_connections != 1 {
     fail f"expected one CONNECT through the proxy, got {proxy_result.proxy_connections}"
   }
