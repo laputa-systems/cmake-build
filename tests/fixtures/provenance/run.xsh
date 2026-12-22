@@ -218,8 +218,8 @@ proc provenance_run(toolchain_value: Path, sysroot_value: Path, target_triple: S
   let target = targets_lib.target_for_triple(target_triple)?
   let toolchain = match toolchain_value.resolve() { Ok(value) => value, Err(failure) => { fail failure.message } }
   let sysroot = match sysroot_value.resolve() { Ok(value) => value, Err(failure) => { fail failure.message } }
+  work_value.mkdir(parents: true)?
   let work = match work_value.resolve() { Ok(value) => value, Err(failure) => { fail failure.message } }
-  work.mkdir(parents: true)?
   let clang = toolchain / "bin/clang"
   let clangxx = toolchain / "bin/clang++"
   let llvm_ar = toolchain / "bin/llvm-ar"

@@ -4,7 +4,6 @@ use common
 use hashing
 use inputs_lib
 use regex
-use shlex
 use targets_lib
 
 ## The required clang version line.
@@ -177,10 +176,10 @@ export pure environment(toolchain: Path, target: targets_lib.Target) -> Map[Str]
 proc sysroot_run(command: List[Str], cwd: Path, env_map: Map[Bytes]) -> Result[Unit, Error] {
   let result = match common.attempt(command, cwd:, env_map:, timeout_ms: 1800000) {
     Ok(value) => value
-    Err(failure) => { fail f"{shlex.join(command)} failed: {failure.message}" }
+    Err(failure) => { fail f"{common.shell_join(command)} failed: {failure.message}" }
   }
   if result.code != 0 {
-    fail f"{shlex.join(command)} failed ({result.code}):\n{common.tail_text(result.stdout, 4000)}\n{common.tail_text(result.stderr, 4000)}"
+    fail f"{common.shell_join(command)} failed ({result.code}):\n{common.tail_text(result.stdout, 4000)}\n{common.tail_text(result.stderr, 4000)}"
   }
   Ok(())
 }
@@ -378,7 +377,7 @@ export proc check_link_trace(
     Err(failure) => { fail f"{target.musl_loader}: {failure.message}" }
   }
   for raw in trace_paths(trace) {
-    let resolved = match Path(raw).resolve() {
+    let resolved = match common.resolve_loose(Path(raw)) {
       Ok(value) => value
       Err(failure) => { fail f"cannot resolve link input {raw}: {failure.message}" }
     }
