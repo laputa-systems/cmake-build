@@ -367,8 +367,8 @@ proc upstream_phase(context: UpstreamContext, name: Str, selection: Path) -> Res
     }
   }
   let result = sandbox_lib.run_sealed(
-    context.image, ["/opt/xsh/xsh", "/suite/upstream.xsh"], context.target, mounts, context.env_list,
-    workdir: "/qualification", timeout_sec: 1260, read_only:,
+    context.image, ["/opt/xsh/xsh", "/suite/upstream.xsh"], context.target, mounts,
+    context.env_list + [env_var("UPSTREAM_PHASE", name)], workdir: "/qualification", timeout_sec: 1260, read_only:,
   )?
   io.write_stdout(result.stdout)?
   let report = results / "upstream.xml"
@@ -552,7 +552,9 @@ export proc parity_qualify(root: Path, phase: Path, image: Str, target: targets_
     }
     if compared.hunks > 0 {
       difference_count += 1
-      sections += [f"### {name}", "", "```diff", rstrip_ws(compared.text), "```", ""]
+      let hunks = compared.text.split(separator: "\n", maxsplit: 2)[2]
+      let text = f"--- reference/{name}\n+++ candidate/{name}\n{hunks}"
+      sections += [f"### {name}", "", "```diff", rstrip_ws(text), "```", ""]
     }
   }
   if difference_count == 0 {
