@@ -53,6 +53,7 @@ regression or rule out child-process and kernel effects.
 The [released relative instruction-pointer counts](profiles/oz-musl-relative-ips.tsv)
 and [`-Oz` counts](profiles/oz-product-relative-ips.tsv) can be symbolized
 with the corresponding executable and the existing
-[`perf_event_open` sampler](profiles/perf-sampler.py). The official Kitware
+[`perf_event_open` sampler](profiles/perf-sampler.py) from base revision
+`91dbf3e47ec7ae481c877e89e22c62cf0daf6d27` (the one-off sampler was not ported). The official Kitware
 binary is a different-runtime reference in the [native report](performance.md),
 not a matched compiler-flag baseline.

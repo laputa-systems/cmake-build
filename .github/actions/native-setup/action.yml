@@ -13,7 +13,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: $/.github/actions/musl-loader
     - name: Prepare workspace and cache key
       id: fingerprint
       shell: bash
@@ -21,26 +20,10 @@ runs:
         set -euo pipefail
         printf '%s\n' '.work/' >> .git/info/exclude
         mkdir -p .work/tmp .work/tools
-        digest=$(git ls-files -z -- build.py buildsys docker patches tests licenses NOTICE \
-          sources.lock.json bootstrap.lock.json ':(exclude)tests/controller' ':(exclude)tests/host' | python3 -c '
-        import hashlib, os, stat, sys
-        result = hashlib.sha256()
-        for raw in sys.stdin.buffer.read().split(b"\0"):
-            if not raw:
-                continue
-            path = os.fsdecode(raw)
-            info = os.lstat(path)
-            result.update(len(raw).to_bytes(8, "big") + raw)
-            if stat.S_ISLNK(info.st_mode):
-                target = os.fsencode(os.readlink(path))
-                result.update(b"L" + len(target).to_bytes(8, "big") + target)
-            elif stat.S_ISREG(info.st_mode):
-                result.update(b"F" + bytes([bool(info.st_mode & 0o111)]))
-                with open(path, "rb") as stream:
-                    result.update(hashlib.file_digest(stream, "sha256").digest())
-            else:
-                raise SystemExit(f"unsupported input: {path}")
-        print(result.hexdigest())')
+        git ls-files -- build.xsh scripts bootstrap docker patches tests licenses NOTICE \
+          sources.lock.json bootstrap.lock.json release-budgets.json \
+          ':(exclude)tests/*_test.xsh' ':(exclude)tests/support.xsh' > .work/tmp/fingerprint-files
+        digest=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh digest .work/tmp/fingerprint-files)
         test "${#digest}" -eq 64
         echo "digest=$digest" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -69,10 +52,10 @@ runs:
       run: |
         set -euo pipefail
         export TMPDIR="$PWD/.work/tmp"
-        jaq_blob=$(python3 -c 'from pathlib import Path; from buildsys.inputs import Cache, load_sources; import sys; print(Cache(Path(".work/cache")).fetch(next(x for x in load_sources(Path("sources.lock.json")) if x.name == sys.argv[1])))' "$JAQ_INPUT")
+        jaq_blob=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh input-path "$JAQ_INPUT")
         install -m 0755 "$jaq_blob" .work/tools/jaq
-        kache_blob=$(python3 -c 'from pathlib import Path; from buildsys.inputs import Cache, load_sources; import sys; print(Cache(Path(".work/cache")).fetch(next(x for x in load_sources(Path("sources.lock.json")) if x.name == sys.argv[1])))' "$KACHE_INPUT")
-        python3 -c 'from pathlib import Path; from buildsys.inputs import safe_extract; import sys; safe_extract(Path(sys.argv[1]), Path(".work/tmp/kache"))' "$kache_blob"
+        kache_blob=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh input-path "$KACHE_INPUT")
+        sh bootstrap/buildlib-tasks scripts/ci_tool.xsh input-extract "$KACHE_INPUT" .work/tmp/kache > /dev/null
         install -m 0755 .work/tmp/kache/kache .work/tools/kache
         .work/tools/jaq --version
         .work/tools/kache --version
@@ -84,4 +67,4 @@ runs:
       run: |
         set -euo pipefail
         export TMPDIR="$PWD/.work/tmp"
-        python3 build.py fetch --target "$TARGET"
+        sh bootstrap/buildlib-tasks build.xsh fetch --target "$TARGET"

@@ -122,7 +122,7 @@ From 17:50:32 UTC onward, the one-minute host load ranged from 2.76 to 11.25
 on eight logical CPUs. The beginning of the first build was not observed for
 load. These are two warm-filesystem observations, not cold-start measurements.
 
-A separate warm test ran `build.py build --qualification-build` five times in
+A separate warm test ran `build.xsh build --qualification-build` five times in
 the completed experimental worktree at commit `46103c8`. The executable in
 that tree matched the first clean `91983ee` build byte-for-byte. Each command
 reported that the Rust static library and CMake phase were reused; it did not

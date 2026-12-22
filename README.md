@@ -14,16 +14,17 @@ make verify TARGET=x86_64-unknown-linux-musl
 make repro TARGET=x86_64-unknown-linux-musl
 ```
 
-The targets call the `build.py` phases directly:
+The targets call the `build.xsh` phases through the pinned Buildlib XSH bootstrap:
 
 ```sh
-sh bootstrap/buildlib-run -- build.py fetch --target x86_64-unknown-linux-musl
-sh bootstrap/buildlib-run -- build.py qualify --target x86_64-unknown-linux-musl
-sh bootstrap/buildlib-run -- build.py reproduce --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh fetch --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh qualify --target x86_64-unknown-linux-musl
+sh bootstrap/buildlib-tasks build.xsh reproduce --target x86_64-unknown-linux-musl
 ```
 
-`make setup` provisions the pinned interpreter and development tools; see
-[the development environment](docs/DEVELOPMENT.md). Build each target on a machine of the same
+`make setup` provisions the host tools; see
+[the development environment](docs/DEVELOPMENT.md). `make lint` runs `xsht check`,
+and `make test` runs the XSH test suite. Build each target on a machine of the same
 architecture. Downloads are pinned
 and verified; builds run in a network-isolated container. Developer builds
 reuse a persistent compiler cache. Qualification includes explicit network

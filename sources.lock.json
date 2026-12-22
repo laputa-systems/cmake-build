@@ -219,17 +219,6 @@
       "target": "aarch64-apple-darwin",
       "license": "BSD-3-Clause",
       "purpose": "Kitware CMake binary that drives the macOS configure; never shipped"
-    },
-    {
-      "name": "buildlib-wheel",
-      "version": "0.16.1",
-      "url": "https://pypi.17166969.xyz/current/wheels/laputa_buildlib-0.16.1-py3-none-any.whl",
-      "sha256": "452bf33d3d7e9b9f653bad99358724db2394446dfad5f6b17b004f9be60fd71e",
-      "size": 178629,
-      "role": "build-source",
-      "target": "all",
-      "license": "Apache-2.0",
-      "purpose": "Shared build-repository library imported from the verified wheel by every controller context"
     }
   ]
 }

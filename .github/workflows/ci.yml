@@ -26,15 +26,11 @@ jobs:
           target: x86_64-unknown-linux-musl
           jaq: jaq-x86_64
           kache: kache-x86_64-unknown-linux-musl
-      - name: Verify reproduction with host Git
-        run: make reproduction-git-test
-      - uses: laputa-systems/buildlib/setup@v0.16.1
-        with:
-          tools: cpython
-          lock: .github/tools.lock.json
+      - name: Run the portable suite
+        run: make test
       - name: Prepare audited native build
         run: |
           export TMPDIR="$PWD/.work/tmp"
-          python3 build.py build --target x86_64-unknown-linux-musl --qualification-build
-      - name: Run controller suite in the native builder
+          sh bootstrap/buildlib-tasks build.xsh build --target x86_64-unknown-linux-musl --qualification-build
+      - name: Run the native checks in the builder image
         run: make test-ci

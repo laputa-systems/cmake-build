@@ -21,3 +21,13 @@ Reachability comes from CMake's target graph. The final column records archive m
 | `cmzstd` | 1.5.7 | BSD-3-Clause | cmake, cpack, ctest | yes |
 | `rustls-ffi` | 0.15.7 | Apache-2.0 OR ISC OR MIT | cmake, cpack, ctest | yes |
 | `KWIML` (headers) | 1.0.0 | BSD-3-Clause | cmake | yes, via CMakeLib |
+
+## Host Python inputs
+
+The controller, its tests and every container command run on the static XSH runtime and the Buildlib
+modules, both pinned in `bootstrap/buildlib-tasks.lock` and mounted from the host.
+
+One upstream build input still needs Python. LLVM's CMake files require `Python3`, and the benchmark
+`llvm-clang` workload configures LLVM. The builder image carries the owned CPython for it, and the
+Linux benchmark copies that interpreter into the Debian reference container, which has none. macOS
+benchmarks use the host's `python3`.
