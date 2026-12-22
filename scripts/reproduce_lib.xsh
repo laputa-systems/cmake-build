@@ -109,7 +109,7 @@ proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path, run
     let checkout = scratch / f"build-{index}"
     let added = common.run_capture(["git", "worktree", "add", "--detach", checkout.display(), commit], cwd: root)?
     if added.code != 0 {
-      fail f"cannot create clean build worktree {checkout}"
+      fail f"cannot create clean build worktree {checkout}: {added.stderr.trim()}"
     }
     let local = checkout / ".work"
     (local / "tmp").mkdir(parents: true)?
@@ -122,12 +122,12 @@ proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path, run
     }
     var env_map = common.current_environment()?
     env_map = common.environment_set(env_map, "TMPDIR", (local / "tmp").display())
-    let built = common.run_capture(
+    let code = common.run_inherited(
       [runtime.display(), (checkout / "build.xsh").display(), "package", "--target", target],
       cwd: checkout, env_map:,
     )?
-    if built.code != 0 {
-      fail f"clean build {index} failed ({built.code})"
+    if code != 0 {
+      fail f"clean build {index} failed ({code})"
     }
     let _ = inputs_lib.safe_extract(
       local / "artifacts" / target / f"cmake-{version}-{target}.tar.xz",

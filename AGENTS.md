@@ -39,8 +39,8 @@ An unmeasured memory baseline can be established only with its recorded archive.
 
 ## Verification
 
-- On the prepared hosted x86_64 Linux builder, `make test-ci` runs the XSH suite and
-  the native scopes. Those runs include the sealed test launch and exclude native build preparation.
+- After CI prepares the x86_64 Linux phases, `make test-ci` runs the XSH suite on the runner and
+  requires the native scopes instead of skipping them.
 - CI reuses the native build phases across edits confined to `tests/`. The full suite runs after
   native phase preparation. Changes to the build sources and native fixtures change the phase cache key.
 - `tests/commands_test.xsh` exercises CLI arguments, exit codes, doctor, fetch cache

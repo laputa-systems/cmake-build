@@ -45,7 +45,7 @@ make test-native
 ```
 
 Without that preparation it fails on the missing toolchain or cache object; it never skips in
-`make test-native`. CI's `make test-ci` runs the full suite in the sealed builder after the native
+`make test-native`. CI's `make test-ci` runs the full suite on the runner after the native
 build.
 
 ## Optional tools

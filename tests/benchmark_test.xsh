@@ -276,6 +276,10 @@ test benchmark_summary_render_and_interleaving { |ctx|
     Ok(_) => test.fail("failed sample accepted"),
     Err(failure) => assert failure.message == "benchmark contains a failed or invalid measurement", failure.message
   }
+  match benchmark_lib.summarize([records[0].set("iteration", 1)] + records[1..54], 1) {
+    Ok(_) => test.fail("sample from an undeclared repetition accepted"),
+    Err(failure) => assert "incomplete benchmark samples" in failure.message, failure.message
+  }
   match benchmark_lib.summarize(records[0..53], 1) {
     Ok(_) => test.fail("missing scenario accepted"),
     Err(failure) => assert "benchmark scenario coverage differs: missing process/script/kitware" in failure.message, failure.message

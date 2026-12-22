@@ -396,6 +396,13 @@ proc read_patch(root_path: Path, name: Str) -> Result[Bytes, Error] {
       fail f"invalid patch inventory path: {name}"
     }
   }
+  let root_info = match fs.stat(root_path, follow_symlinks: false) {
+    Ok(value) => value
+    Err(failure) => { fail f"cannot read patch inventory path {name}: {failure.message}" }
+  }
+  if root_info.kind != "dir" {
+    fail f"cannot read patch inventory path {name}: {root_path} is not a directory"
+  }
   var current = root_path
   for index in range(parts.len()) {
     current = current / parts[index]

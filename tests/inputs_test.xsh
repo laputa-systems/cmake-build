@@ -458,6 +458,14 @@ test patch_inventory_preserves_order_and_rejects_drift { |ctx|
     Ok(_) => test.fail("symlinked patch accepted"),
     Err(failure) => assert "regular file" in failure.message, failure.message
   }
+  (patched / "extra.patch").remove()?
+  let _ = inputs_lib.verify_inventory(patched)?
+  let linked_root = scratch / "linked-root"
+  linked_root.symlink(to: patched)?
+  match inputs_lib.verify_inventory(linked_root) {
+    Ok(_) => test.fail("symlinked patch directory accepted"),
+    Err(failure) => assert "is not a directory" in failure.message, failure.message
+  }
   let directory_patch = scratch / "directory-patch"
   directory_patch.mkdir()?
   (directory_patch / "folder.patch").mkdir()?

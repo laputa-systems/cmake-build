@@ -22,6 +22,7 @@ let body = if scenario == "divergent" and cwd.name() == "build-1" {
 let archive_path = cwd / ".work/artifacts/aarch64-unknown-linux-musl/cmake-4.4.5-aarch64-unknown-linux-musl.tar.xz"
 archive_path.parent().mkdir(parents: true)?
 let _ = archive.create(archive_path, stage, [Path("usr")], .Tar, compression: .Xz)?
+print f"package: {archive_path}"
 exit 0
 """
 
@@ -79,6 +80,23 @@ test reproduction_clean_builds_are_identical_and_clean_up { |ctx|
   assert registrations.len() == 1, json.encode(registrations)?
   let resolved = root.resolve()?
   assert registrations[0] == resolved.display(), registrations[0]
+}
+
+test reproduction_shows_the_output_of_both_builds { |ctx|
+  let scratch = support.scratch(ctx, "repro-output")?
+  let root = scratch / "repo"
+  root.mkdir()?
+  let commit = init_fixture_repo(root, "identical")?
+  let runtime = support.xsh_runtime()?
+  let driver = scratch / "driver.xsh"
+  driver.write("use reproduce_lib\nlet _ = reproduce_lib.reproduce_run(Path(args[0]), \"aarch64-unknown-linux-musl\", \"4.4.5\", args[1], Path(args[2]))?\n")?
+  let result = common.run_capture([runtime.display(), driver.display(), root.display(), commit, runtime.display()])?
+  assert result.code == 0, result.stderr
+  var packages = 0
+  for line in result.stdout.lines() {
+    if line.starts_with("package: ") { packages += 1 }
+  }
+  assert packages == 2, result.stdout
 }
 
 test reproduction_reports_archive_and_checkout_path_differences { |ctx|

@@ -259,6 +259,7 @@ proc controller_digest(root: Path) -> Result[Str, Error] {
   var material: Map[Any] = {}
   material = material.set("build.xsh", common.digest_file(root / "build.xsh")?.sha256)
   material = material.set("scripts", common.tree_digest(root / "scripts")?)
+  material = material.set("runtime", common.digest_file(root / "bootstrap/buildlib-tasks.lock")?.sha256)
   material = material.set("macho", common.digest_file(root / "scripts/audit_lib.xsh")?.sha256)
   Ok(common.identity_text(common.canonical_json(material)?))
 }

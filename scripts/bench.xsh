@@ -105,6 +105,9 @@ match parse(args) {
       log.write(status.stdout + status.stderr)?
       let finished = time.monotonic()?
       if status.code != 0 { any_failed = true }
+      if workload.name == "release-matrix" and status.code == 0 {
+        let _ = fs.copy_file(root / "docs/performance.md", directory / "performance.md", overwrite: true)?
+      }
       var record: Map[Any] = {}
       record = record.set("exit_status", status.code)
       record = record.set("duration_seconds", (finished - started).float() / 1000000000.0)

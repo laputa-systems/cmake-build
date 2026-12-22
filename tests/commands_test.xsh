@@ -210,6 +210,13 @@ test package_refuses_dirty_checkout_and_qualify_refuses_bad_candidates { |ctx|
   assert "packaging requires committed build and qualification inputs" in dirty.stderr, dirty.stderr
   let restored = common.run_capture(["git", "checkout", "--", "build.xsh"], cwd: mini)?
   assert restored.code == 0, restored.stderr
+  let runtime_lock = mini / "bootstrap/buildlib-tasks.lock"
+  runtime_lock.parent().mkdir()?
+  runtime_lock.write("changed runtime pin\n")?
+  let changed_runtime = support.run_repo_build(mini, ["package", "--target", "aarch64-apple-darwin"])?
+  assert changed_runtime.code == 2, changed_runtime.stdout
+  assert "packaging requires committed build and qualification inputs" in changed_runtime.stderr, changed_runtime.stderr
+  runtime_lock.parent().remove()?
   candidate.write("{")?
   let malformed = support.run_repo_build(mini, ["qualify", "--target", "x86_64-unknown-linux-musl"])?
   assert malformed.code == 2, malformed.stdout

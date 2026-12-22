@@ -24,15 +24,10 @@ Reachability comes from CMake's target graph. The final column records archive m
 
 ## Host Python inputs
 
-The sealed Linux builder, qualification containers, and benchmarks run the static XSH runtime and
-extracted Buildlib modules mounted from the host; they do not ship CPython. Two upstream build
-inputs still use a host `python3` from the platform image:
+The controller, its tests and every container command run on the static XSH runtime and the Buildlib
+modules, both pinned in `bootstrap/buildlib-tasks.lock` and mounted from the host.
 
-- The macOS Ninja source was built with a Python `configure.py`; the port now configures Ninja with
-the pinned bootstrap CMake instead.
-- The benchmark `llvm-clang` workload configures upstream LLVM with
-  `-DPython3_EXECUTABLE=/usr/bin/python3`, matching LLVM's own `Python3` CMake requirement; the
-  Debian reference image provides that interpreter. macOS benchmarks use the host's `python3` for
-  the same LLVM configure input.
-
-No other controller or test path invokes Python.
+One upstream build input still needs Python. LLVM's CMake files require `Python3`, and the benchmark
+`llvm-clang` workload configures LLVM. The builder image carries the owned CPython for it, and the
+Linux benchmark copies that interpreter into the Debian reference container, which has none. macOS
+benchmarks use the host's `python3`.

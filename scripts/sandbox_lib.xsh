@@ -389,7 +389,7 @@ export proc copy_reference_runtime(image: Str, target: targets_lib.Target, desti
       }
     }
   }
-  for pair in [{source: "/usr/lib", name: "usr"}, {source: "/usr/bin/make", name: "usr/make"}, {source: "/lib", name: "lib"}] {
+  for pair in [{source: "/usr/lib", name: "usr"}, {source: "/usr/bin/python3", name: "usr/python3"}, {source: "/usr/bin/make", name: "usr/make"}, {source: "/lib", name: "lib"}] {
     let copied = checked(
       docker(["cp", "--follow-link", f"{container_id}:{pair.source}", (destination / pair.name).display()])?,
       f"copy {pair.source} from reference runtime source",
@@ -514,7 +514,7 @@ export proc network_boundary_selftest(
         }
         Err(error_text) => { errors += [error_text.message] }
       }
-      let code = wait_status_code(child, 5)?
+      let code = wait_status_code(child, 15000)?
       host_code = code
       host_output = common.truncate(out_path.read_text()?.trim(), 120)
     }

@@ -292,11 +292,11 @@ test image_fingerprint_and_docker_operations { |ctx|
   let copy_calls = invocations(bin_dir / "log")?
   var saw_python = false
   for command in copy_calls {
-    if contains_arg(command, ":cp") and contains_arg(command, "python3") {
+    if include_arg(command, "cp") and contains_arg(command, ":/usr/bin/python3") {
       saw_python = true
     }
   }
-  assert !saw_python, "reference runtime copied python3"
+  assert saw_python, "reference runtime lacks the python3 that LLVM's configure requires"
   assert (scratch / "runtime/etc/ld-musl-aarch64.path").read_bytes()? == bytes.from_text("/opt/alpine/lib:/opt/alpine/usr/lib\n"), "loader path"
 }
 

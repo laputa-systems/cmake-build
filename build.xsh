@@ -77,6 +77,7 @@ proc controller_digest() -> Result[Str, Error] {
   var material: Map[Any] = {}
   material = material.set("build.xsh", common.digest_file(root / "build.xsh")?.sha256)
   material = material.set("scripts", common.tree_digest(root / "scripts")?)
+  material = material.set("runtime", common.digest_file(root / "bootstrap/buildlib-tasks.lock")?.sha256)
   material = material.set("dockerfile", common.digest_file(dockerfile)?.sha256)
   material = material.set("provenance", common.tree_digest(provenance.parent())?)
   material = material.set("native_fixture", common.tree_digest(root / "tests/fixtures/native")?)
@@ -809,7 +810,7 @@ proc run_test(description: targets_lib.Target, suite: Str, in_container: Bool, p
 
 proc source_commit() -> Result[Str, Error] {
   let status = common.run_capture([
-    "git", "status", "--porcelain", "--untracked-files=all", "--", "build.xsh", "scripts", "docker",
+    "git", "status", "--porcelain", "--untracked-files=all", "--", "build.xsh", "scripts", "bootstrap", "docker",
     "patches", "tests", "licenses", "NOTICE", "sources.lock.json", "bootstrap.lock.json", "release-budgets.json",
   ], cwd: root)?
   if status.code != 0 {
@@ -990,8 +991,8 @@ proc package_inside(description: targets_lib.Target, commit: Str) -> Result[Path
   toolchain_meta = toolchain_meta.set("compiler", compiler)
   var dependencies_meta: Map[Any] = {}
   dependencies_meta = dependencies_meta.set("native", (cmake_phase / "dependencies.md").read_text()?)
-  dependencies_meta = dependencies_meta.set("rustls", rust_closure.split(separator: "\n"))
-  dependencies_meta = dependencies_meta.set("rust_std", std_closure.split(separator: "\n"))
+  dependencies_meta = dependencies_meta.set("rustls", rust_closure.lines())
+  dependencies_meta = dependencies_meta.set("rust_std", std_closure.lines())
   dependencies_meta = dependencies_meta.set("build_inputs", build_inputs)
   var build_meta: Map[Any] = {}
   build_meta = build_meta.set("mode", "qualification")

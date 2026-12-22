@@ -22,7 +22,7 @@ let workloads = [
   {name: "fmt", input_name: "fmt-source", subdirectory: "", options: ["-DFMT_TEST=OFF", "-DFMT_DOC=OFF"]},
   {name: "zstd", input_name: "zstd-source", subdirectory: "build/cmake", options: ["-DZSTD_BUILD_PROGRAMS=ON", "-DZSTD_BUILD_SHARED=OFF"]},
   {name: "libjpeg-turbo", input_name: "libjpeg-turbo-source", subdirectory: "", options: ["-DWITH_SIMD=OFF", "-DENABLE_SHARED=OFF"]},
-  {name: "llvm-clang", input_name: "llvm-project-source", subdirectory: "llvm", options: ["-DLLVM_ENABLE_PROJECTS=clang", "-DPython3_EXECUTABLE=/usr/bin/python3"]},
+  {name: "llvm-clang", input_name: "llvm-project-source", subdirectory: "llvm", options: ["-DLLVM_ENABLE_PROJECTS=clang", "-DPython3_EXECUTABLE=/opt/alpine/usr/python3"]},
 ]
 
 proc min_int(left: Int, right: Int) -> Int {

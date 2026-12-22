@@ -20,8 +20,9 @@ runs:
         set -euo pipefail
         printf '%s\n' '.work/' >> .git/info/exclude
         mkdir -p .work/tmp .work/tools
-        git ls-files -- build.xsh scripts docker patches tests licenses NOTICE \
-          sources.lock.json bootstrap.lock.json release-budgets.json > .work/tmp/fingerprint-files
+        git ls-files -- build.xsh scripts bootstrap docker patches tests licenses NOTICE \
+          sources.lock.json bootstrap.lock.json release-budgets.json \
+          ':(exclude)tests/*_test.xsh' ':(exclude)tests/support.xsh' > .work/tmp/fingerprint-files
         digest=$(sh bootstrap/buildlib-tasks scripts/ci_tool.xsh digest .work/tmp/fingerprint-files)
         test "${#digest}" -eq 64
         echo "digest=$digest" >> "$GITHUB_OUTPUT"

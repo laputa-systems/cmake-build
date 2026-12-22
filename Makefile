@@ -5,7 +5,6 @@ TARGET ?=
 TARGET_ARG = $(if $(TARGET),--target $(TARGET))
 TEST_XSH = tests/acceptance/archive/run.xsh tests/acceptance/basic/run.xsh tests/acceptance/graph/run.xsh $(if $(wildcard tests/acceptance/network/run.xsh),tests/acceptance/network/run.xsh tests/acceptance/network/internet/run.xsh) tests/benchmark/run.xsh tests/fixtures/provenance/run.xsh tests/projects/run.xsh tests/projects/upstream.xsh tests/tls/cases.xsh tests/tls/run.xsh
 TEST_CI_TARGET = x86_64-unknown-linux-musl
-TEST_CI_PATH = /src/.work/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 .PHONY: test test-native test-ci build verify lint clean fetch package repro controller-test reproduction-git-test setup bench bench-check bench-list
 
@@ -35,7 +34,7 @@ repro:
 
 controller-test:
 	mkdir -p "$(TMPDIR)"
-	$(XSHT) test $(TARGET_ARG)
+	$(XSHT) test
 
 test-native:
 	mkdir -p "$(TMPDIR)"
@@ -77,4 +76,4 @@ bench-list:
 test-ci:
 	mkdir -p "$(TMPDIR)"
 	$(XSH) build.xsh doctor --target $(TEST_CI_TARGET)
-	$(XSHT) test
+	CMAKE_REQUIRE_NATIVE=1 $(XSHT) test

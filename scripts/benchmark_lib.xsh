@@ -667,7 +667,11 @@ export proc summarize(records: List[Map[Any]], repetitions: Int) -> Result[Map[A
     }
     var iterations: Set[Int] = set.empty()
     for sample in samples {
-      iterations = iterations.add(record_int(sample, "iteration") ?? -1)
+      let iteration = record_int(sample, "iteration") ?? -1
+      if iteration < 0 or iteration >= repetitions {
+        fail f"incomplete benchmark samples: {key}"
+      }
+      iterations = iterations.add(iteration)
     }
     if iterations.to_list().len() != repetitions {
       fail f"incomplete benchmark samples: {key}"
@@ -1376,6 +1380,7 @@ export proc benchmark_run(root: Path, target: targets_lib.Target, repetitions: I
   }
   var env_vars: List[sandbox_lib.EnvVar] = [
     {name: "TMPDIR", value: "/benchmark"},
+    {name: "PYTHONHOME", value: "/opt/alpine/usr"},
     {name: "XSH_MODULE_PATH", value: "/controller/scripts:/opt/buildlib"},
   ]
   let result = sandbox_lib.run_sealed(
