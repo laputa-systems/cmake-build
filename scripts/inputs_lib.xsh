@@ -157,7 +157,7 @@ export proc load_bootstrap(path: Path) -> Result[BootstrapLock, Error] {
     text is Str => text
     else => ""
   }
-  if !reference_image.starts_with("debian@sha256:") or !hashing.is_sha256(reference_image.byte_slice(15)) {
+  if !reference_image.starts_with("debian@sha256:") or !hashing.is_sha256(reference_image.byte_slice(14)) {
     fail f"{shown}: reference_image must pin a Debian image index by sha256"
   }
   let alpine = object_field(document.get("alpine") ?? null, f"{shown}: expected 'alpine' object")?

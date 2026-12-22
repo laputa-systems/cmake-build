@@ -47,6 +47,7 @@ export proc bootstrap_build(
   sysroot: Path,
   target: targets_lib.Target,
   bootstrap_version: Str,
+  cmake: Path = Path("/usr/bin/cmake"),
 ) -> Result[Unit, Error] {
   let flag_list = toolchain_lib.flags(target, sysroot)
   var env_map = common.current_environment()?
@@ -56,7 +57,7 @@ export proc bootstrap_build(
   env_map = common.environment_set(env_map, "CFLAGS", shlex.join(flag_list))
   env_map = common.environment_set(env_map, "CXXFLAGS", shlex.join(toolchain_lib.cxx_flags(target, sysroot)))
   env_map = common.environment_set(env_map, "LDFLAGS", shlex.join(flag_list))
-  let version_output = rust_lib.rust_run(["/usr/bin/cmake", "--version"], directory, env_map)?
+  let version_output = rust_lib.rust_run([cmake.display(), "--version"], directory, env_map)?
   let version_lines = version_output.split(separator: "\n")
   let first = if version_lines.len() > 0 { version_lines[0] } else { "missing" }
   if first != f"cmake version {bootstrap_version}" {
@@ -109,7 +110,7 @@ export proc bootstrap_build(
   let ninja_build = directory / "ninja-build"
   let samu_path = (samurai / "samu").display()
   let _ = rust_lib.rust_run([
-    "/usr/bin/cmake", "-S", ninja.display(), "-B", ninja_build.display(), "-G", "Ninja",
+    cmake.display(), "-S", ninja.display(), "-B", ninja_build.display(), "-G", "Ninja",
     f"-DCMAKE_MAKE_PROGRAM={samu_path}", f"-DCMAKE_TOOLCHAIN_FILE={toolchain_file.display()}",
     "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
   ], directory, env_map)?
@@ -131,6 +132,7 @@ export proc bootstrap_configure(
   directory: Path,
   tc: Path,
   target: targets_lib.Target,
+  cmake: Path = Path("/usr/bin/cmake"),
 ) -> Result[Unit, Error] {
   let entries = fs.children(bootstrap_directory / "source")? |> collect()
   let source = entries[0].path
@@ -141,14 +143,14 @@ export proc bootstrap_configure(
     env_map = common.environment_set(env_map, entry.key, entry.value)
   }
   let _ = rust_lib.rust_run([
-    "/usr/bin/cmake", "-S", source.display(), "-B", directory.display(), "-G", "Ninja",
+    cmake.display(), "-S", source.display(), "-B", directory.display(), "-G", "Ninja",
     f"-DCMAKE_MAKE_PROGRAM={ninja.display()}", f"-DCMAKE_TOOLCHAIN_FILE={toolchain_file.display()}",
     "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_USE_OPENSSL=OFF", "-DBUILD_CursesDialog=OFF",
     "-DBUILD_QtDialog=OFF", "-DCMAKE_USE_SYSTEM_LIBRARIES=OFF", "-DCMake_ENABLE_DEBUGGER=ON",
   ], directory, env_map)?
   let fixture = common.root()? / "tests/fixtures/native"
   let _ = rust_lib.rust_run([
-    "/usr/bin/cmake", "-S", fixture.display(), "-B", (directory / "native-check").display(),
+    cmake.display(), "-S", fixture.display(), "-B", (directory / "native-check").display(),
     f"-DCMAKE_TOOLCHAIN_FILE={toolchain_file.display()}",
   ], directory, env_map)?
   Ok(())
@@ -202,6 +204,7 @@ export proc build_cmake(
   mode: Str,
   kache: Path,
   compiler_cache: Path,
+  cmake: Path = Path("/usr/bin/cmake"),
 ) -> Result[Unit, Error] {
   let entries = fs.children(bootstrap / "source")? |> collect()
   if entries.len() != 1 or !common.is_dir(entries[0].path) {
@@ -256,7 +259,7 @@ endif()
   let release_flags = shlex.join(["-O3", "-DNDEBUG", f"-ffile-prefix-map={source_text}=/usr/src/cmake"])
   let rustls_include = parent_n(archive_path, 4) / "source/src"
   var command: List[Str] = [
-    "/usr/bin/cmake", f"--graphviz={graph.display()}", "-S", source_text, "-B", build_tree.display(),
+    cmake.display(), f"--graphviz={graph.display()}", "-S", source_text, "-B", build_tree.display(),
     "-G", "Ninja", f"-DCMAKE_MAKE_PROGRAM={ninja.display()}",
     f"-DCMAKE_TOOLCHAIN_FILE={(bootstrap / "toolchain.cmake").display()}",
     f"-DCMAKE_PROJECT_INCLUDE={evidence.display()}", "-DCMAKE_BUILD_TYPE=Release",
@@ -584,7 +587,7 @@ export proc verify_license_closure(rustls: Str, std: Str, root_path: Path) -> Re
   let pattern = regex.compile(r"^([A-Za-z0-9_-]+) v([A-Za-z0-9.+_-]+)(?:\s|$)")?
   for group in [{name: "rustls", tree: rustls}, {name: "rust-std", tree: std}] {
     var names: Set[Str] = set.empty()
-    for line in group.tree.split(separator: "\n") {
+    for line in group.tree.lines() {
       let captures = pattern_captures_first(pattern, line)
       if captures.len() < 3 {
         fail f"invalid {group.name} dependency entry: {line}"
@@ -625,6 +628,7 @@ export proc reference_build(
   directory: Path,
   target: targets_lib.Target,
   version: Str,
+  cmake: Path = Path("/usr/bin/cmake"),
 ) -> Result[Unit, Error] {
   let entries = fs.children(bootstrap / "source")? |> collect()
   if entries.len() != 1 or !common.is_dir(entries[0].path) {
@@ -644,7 +648,7 @@ export proc reference_build(
   let build_tree = directory / "build"
   let bootstrap_toolchain = (bootstrap / "toolchain.cmake").display()
   let _ = rust_lib.rust_run([
-    "/usr/bin/cmake", "-S", source.display(), "-B", build_tree.display(), "-G", "Ninja",
+    cmake.display(), "-S", source.display(), "-B", build_tree.display(), "-G", "Ninja",
     f"-DCMAKE_MAKE_PROGRAM={ninja.display()}", f"-DCMAKE_TOOLCHAIN_FILE={bootstrap_toolchain}",
     "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_USE_OPENSSL=OFF", "-DBUILD_CursesDialog=OFF",
     "-DBUILD_QtDialog=OFF", "-DCMAKE_USE_SYSTEM_LIBRARIES=OFF", "-DCMake_ENABLE_DEBUGGER=ON",

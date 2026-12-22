@@ -1151,7 +1151,10 @@ proc run_qualify(description: targets_lib.Target) -> Result[Int, Error] {
     let _ = run_package(description, false)?
   }
   let candidate = match common.read_json(candidate_path) {
-    Ok(value) => value.require(Map[Any])?,
+    Ok(value) => match value.require(Map[Any]) {
+      Ok(fields) => fields,
+      Err(_) => { fail "candidate record does not match the archive or repository commit" }
+    },
     Err(failure) => { fail f"candidate record is missing or invalid: {failure.message}" }
   }
   let commit = source_commit()?

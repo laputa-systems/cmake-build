@@ -57,6 +57,15 @@ export proc write_lock(path: Path, entries: List[Map[Any]]) -> Result[Path, Erro
   Ok(path)
 }
 
+## Repeat text a fixed number of times.
+export pure repeated(text: Str, count: Int) -> Str {
+  var output = ""
+  for _ in range(count) {
+    output += text
+  }
+  output
+}
+
 ## The lowercase SHA-256 of one file.
 export proc file_sha256(path: Path) -> Result[Str, Error] {
   common.sha256_file(path)
@@ -96,4 +105,46 @@ export proc measurement_compiler() -> Result[MeasurementCompiler, Error] {
 export proc compile_c_fixture(source: Path, destination: Path) -> Result[Path, Error] {
   let compiler = measurement_compiler()?
   benchmark_lib.compile_measure_peak(source, compiler.clang, destination, compiler.target, compiler.sysroot)
+}
+
+## Create a minimal repository layout that runs build.xsh from a scratch root.
+export proc mini_repo(ctx: TestContext, name: Str) -> Result[Path, Error] {
+  let repo = repo_root()?
+  let root = scratch(ctx, name)?
+  let _ = fs.copy_file(repo / "build.xsh", root / "build.xsh", overwrite: true)?
+  fs.symlink(repo / "scripts", root / "scripts")?
+  fs.symlink(repo / "tests", root / "tests")?
+  fs.symlink(repo / "licenses", root / "licenses")?
+  (root / "docker").mkdir()?
+  let _ = fs.copy_file(repo / "docker/builder.Dockerfile", root / "docker/builder.Dockerfile", overwrite: true)?
+  (root / "docs").mkdir()?
+  let _ = fs.copy_file(repo / "docs/qualification.md", root / "docs/qualification.md", overwrite: true)?
+  for file in ["sources.lock.json", "bootstrap.lock.json", "release-budgets.json", "NOTICE"] {
+    let _ = fs.copy_file(repo / file, root / file, overwrite: true)?
+  }
+  Ok(root)
+}
+
+## Run build.xsh from a repository root and capture its result.
+export proc run_repo_build(root: Path, command_args: List[Str], cwd: Path? = null) -> Result[RunResult, Error] {
+  let repo = repo_root()?
+  let bootstrap = repo / "bootstrap/buildlib-tasks"
+  let out = fs.tempfile()?
+  let err = fs.tempfile()?
+  let out_path = out.root.host_path()? / out.path
+  let err_path = err.root.host_path()? / err.path
+  var argv = ["sh", bootstrap.display(), (root / "build.xsh").display()]
+  for arg in command_args {
+    argv += [arg]
+  }
+  let plan = process.command_argv("sh", argv, cwd: cwd ?? root, stdout: out_path, stderr: err_path)
+  let status = process.run(plan)?
+  let code = if status.exited() {
+    status.exit_code()?
+  } else if status.signaled() {
+    128 + status.signal_number()?
+  } else {
+    127
+  }
+  Ok(RunResult(code:, stdout: out_path.read_text()?, stderr: err_path.read_text()?))
 }

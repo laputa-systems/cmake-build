@@ -85,6 +85,24 @@ export proc compare_trees(first: Path, second: Path) -> Result[List[Str], Error]
   Ok(differences)
 }
 
+proc copy_linked(source: Path, destination: Path) -> Result[Unit, Error] {
+  let info = fs.stat(source, follow_symlinks: false)?
+  if info.kind == "dir" {
+    destination.mkdir(parents: true)?
+    for child in fs.children(source)? {
+      let _ = copy_linked(child.path, destination / child.name)?
+    }
+  } else if info.kind == "symlink" {
+    let target = source.readlink()?
+    fs.symlink(target, destination)?
+  } else if info.kind == "file" {
+    fs.link(source, destination)?
+  } else {
+    fail f"{source}: unsupported file type"
+  }
+  Ok(())
+}
+
 proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path) -> Result[List[Str], Error] {
   let runtime = applet.current_exe()?
   let work = root / ".work"
@@ -96,12 +114,12 @@ proc body(root: Path, target: Str, version: Str, commit: Str, scratch: Path) -> 
     }
     let local = checkout / ".work"
     (local / "tmp").mkdir(parents: true)?
-    let _ = fs.copy_tree(work / "cache", local / "cache", follow_symlinks: false)?
+    let _ = copy_linked(work / "cache", local / "cache")?
     for name in ["tools", "vendor"] {
       let source = work / "rust" / target / "phases" / name
       let destination = local / "rust" / target / "phases" / name
       destination.parent().mkdir(parents: true)?
-      let _ = fs.copy_tree(source, destination, follow_symlinks: false)?
+      let _ = copy_linked(source, destination)?
     }
     var env_map = common.current_environment()?
     env_map = common.environment_set(env_map, "TMPDIR", (local / "tmp").display())

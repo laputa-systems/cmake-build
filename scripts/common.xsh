@@ -10,18 +10,32 @@ export type RunStatus = {code: Int, stdout: Str, stderr: Str}
 
 ## Resolve the repository root from the entry script or the current directory.
 export proc root() [fs, process, error] -> Result[Path, Error] {
-  match process.script_path() {
-    Ok(script) => {
-      let resolved = script.resolve()?
-      let parent = resolved.parent()
-      if parent.name() == "scripts" {
-        Ok(parent.parent())
-      } else {
-        Ok(parent)
-      }
-    }
-    Err(_) => fs.cwd()
+  let from_script = match process.script_path() {
+    Ok(value) => true,
+    Err(_) => false
   }
+  let script = if from_script {
+    process.script_path()?
+  } else {
+    fs.cwd()?
+  }
+  let resolved = match script.resolve() {
+    Ok(value) => value,
+    Err(_) => script
+  }
+  let start = if from_script { resolved.parent() } else { resolved }
+  var current = start
+  loop {
+    if is_file(current / "build.xsh") and is_file(current / "sources.lock.json") {
+      return Ok(current)
+    }
+    let parent = current.parent()
+    if parent == current {
+      break
+    }
+    current = parent
+  }
+  Ok(start)
 }
 
 ## True when the path exists after following a final symlink.

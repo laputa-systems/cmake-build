@@ -195,8 +195,8 @@ proc member_name(entry: archive.EntryKind, raw: Str) -> Str {
 
 ## Validate and decode a package archive, returning its embedded metadata.
 export proc inspect_package(archive_path: Path) -> Result[Map[Any], Error] {
-  let entries = match archive.list(archive_path, .Tar, compression: .Xz) {
-    Ok(listing) => listing |> collect()
+  let entries = match try { archive.list(archive_path, .Tar, compression: .Xz)?.collect() } {
+    Ok(items) => items,
     Err(failure) => { fail f"invalid package: {failure.message}" }
   }
   var seen: Set[Str] = set.empty()
