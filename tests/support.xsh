@@ -1,6 +1,8 @@
 ##! Shared native-test helpers for the cmake-build suite.
 
+use benchmark_lib
 use common
+use targets_lib
 
 ## One captured command result.
 export type RunResult = {code: Int, stdout: Str, stderr: Str}
@@ -58,4 +60,40 @@ export proc write_lock(path: Path, entries: List[Map[Any]]) -> Result[Path, Erro
 ## The lowercase SHA-256 of one file.
 export proc file_sha256(path: Path) -> Result[Str, Error] {
   common.sha256_file(path)
+}
+
+## A compiler for building peak-measurement fixtures on this host.
+export type MeasurementCompiler = {clang: Path, target: targets_lib.Target?, sysroot: Path?}
+
+## Choose the pinned toolchain when prepared, otherwise the host C compiler.
+export proc measurement_compiler() -> Result[MeasurementCompiler, Error] {
+  let root = repo_root()?
+  match targets_lib.native_target() {
+    Ok(description) => {
+      let prepared = root / ".work/build" / description.triple / "phases/prepare"
+      let clang = prepared / "toolchain/bin/clang"
+      let sysroot = prepared / "sysroot"
+      if common.is_file(clang) and common.is_dir(sysroot) {
+        return Ok(MeasurementCompiler(clang:, target: description, sysroot:))
+      }
+    }
+    Err(_) => {}
+  }
+  for name in ["clang", "cc"] {
+    match common.which(name) {
+      Ok(found) => {
+        if let location = found {
+          return Ok(MeasurementCompiler(clang: Path(location), target: null, sysroot: null))
+        }
+      }
+      Err(_) => {}
+    }
+  }
+  fail "no C compiler is available for the measurement tests"
+}
+
+## Compile one C fixture with the selected toolchain.
+export proc compile_c_fixture(source: Path, destination: Path) -> Result[Path, Error] {
+  let compiler = measurement_compiler()?
+  benchmark_lib.compile_measure_peak(source, compiler.clang, destination, compiler.target, compiler.sysroot)
 }

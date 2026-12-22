@@ -10,6 +10,7 @@ use sandbox_lib
 use shlex
 use targets_lib
 use time
+use toolchain_lib
 
 ## The RSS measurement scope written to budgets and evidence.
 export const RSS_SCOPE = "cmake-image-v1"
@@ -431,8 +432,49 @@ export proc release_evidence(
   Ok(evidence)
 }
 
-## Measure one command's output, CPU time and peak RSS.
-export proc measure_process(
+## Compile the Linux peak-RSS measurement helper with the pinned toolchain.
+export proc compile_measure_peak(
+  source: Path,
+  clang: Path,
+  destination: Path,
+  target: targets_lib.Target? = null,
+  sysroot: Path? = null,
+) -> Result[Path, Error] {
+  if !common.is_file(source) {
+    fail f"{source}: missing measurement source"
+  }
+  if !common.is_file(clang) {
+    fail f"{clang}: missing measurement compiler"
+  }
+  destination.parent().mkdir(parents: true)?
+  var command: List[Str] = [clang.display()]
+  var trailing: List[Str] = [source.display()]
+  if let description = target {
+    let sysroot_path = if let provided = sysroot {
+      provided
+    } else {
+      fail "measurement compiler requires a sysroot"
+    }
+    command += toolchain_lib.flags(description, sysroot_path)
+    command += ["-static-pie", "-Wl,-z,relro,-z,now,-z,noexecstack"]
+    let compiler_root = clang.parent().parent()
+    trailing += [f"-L{(compiler_root / "lib").display()}", "-lunwind", "-ldl", "-lm", "-lpthread"]
+  }
+  command += ["-std=c11", "-O2", "-Wall", "-Wextra", "-o", destination.display()]
+  command += trailing
+  let result = common.attempt(command, timeout_ms: 120000)?
+  if result.code != 0 {
+    fail f"cannot compile {source}: {result.stderr.trim()}"
+  }
+  if !common.is_file(destination) {
+    fail f"{destination}: measurement helper was not produced"
+  }
+  Ok(destination)
+}
+
+## Run the peak-RSS helper and decode its measurement record.
+export proc run_measure_peak(
+  helper: Path,
   command: List[Str],
   cwd: Path,
   env_map: Map[Bytes],
@@ -440,6 +482,59 @@ export proc measure_process(
 ) -> Result[ProcessMeasurement, Error] {
   if command.len() == 0 {
     fail "cannot measure an empty command"
+  }
+  output.parent().mkdir(parents: true)?
+  output.write("")?
+  let nonce = hash.sha256(random.bytes(16)?).hex()[0..12]
+  let result_path = output.parent() / f".measure-peak-{nonce}.json"
+  defer result_path.remove(missing_ok: true)
+  var argv: List[Str] = [helper.display(), output.display(), result_path.display()]
+  argv += command
+  let result = common.run_capture(argv, cwd:, env_map:, timeout_ms: 1800000)?
+  if result.code != 0 {
+    let message = result.stderr.trim()
+    fail if message == "" { "benchmark process could not be traced" } else { message }
+  }
+  let text = match result_path.read_text() {
+    Ok(value) => value,
+    Err(failure) => { fail f"benchmark process did not write a measurement: {failure.message}" }
+  }
+  let decoded = match json.decode(text) {
+    Ok(value) => value.require(Map[Any])?,
+    Err(failure) => { fail f"invalid measurement result: {failure.message}" }
+  }
+  let returncode = match decoded.get("returncode") ?? null {
+    number is Int => number,
+    else => { fail "invalid measurement result" }
+  }
+  let cpu_seconds = match decoded.get("cpu_seconds") ?? null {
+    number is Float => number,
+    number is Int => number.float(),
+    else => { fail "invalid measurement result" }
+  }
+  let max_rss_kib = match decoded.get("max_rss_kib") ?? null {
+    number is Int => number,
+    else => { fail "invalid measurement result" }
+  }
+  if max_rss_kib <= 0 {
+    fail "process image peak RSS was unavailable at exit"
+  }
+  Ok(ProcessMeasurement(returncode:, cpu_seconds:, max_rss_kib:))
+}
+
+## Measure one command's output, CPU time and peak RSS.
+export proc measure_process(
+  command: List[Str],
+  cwd: Path,
+  env_map: Map[Bytes],
+  output: Path,
+  helper: Path? = null,
+) -> Result[ProcessMeasurement, Error] {
+  if command.len() == 0 {
+    fail "cannot measure an empty command"
+  }
+  if let peak_helper = helper {
+    return run_measure_peak(peak_helper, command, cwd, env_map, output)
   }
   output.parent().mkdir(parents: true)?
   output.write("")?
@@ -1245,8 +1340,17 @@ export proc benchmark_run(root: Path, target: targets_lib.Target, repetitions: I
       project_mounts += [sandbox_lib.Mount(host: result.directory / "source", container: f"/inputs/{name}")]
     }
   }
+  let measure_helper = workspace / "measure-peak"
+  let prepare_phase = admitted.phases / "prepare"
+  let measure_clang = prepare_phase / "toolchain/bin/clang"
+  let measure_sysroot = prepare_phase / "sysroot"
+  if !common.is_file(measure_clang) or !common.is_dir(measure_sysroot) {
+    fail "prepared toolchain lacks the pinned clang or sysroot"
+  }
+  let _ = compile_measure_peak(root / "scripts/measure_peak.c", measure_clang, measure_helper, target, measure_sysroot)?
   let runner_sha256 = common.digest_file(root / "tests/benchmark/run.xsh")?.sha256
   let implementation_sha256 = common.digest_file(root / "scripts/benchmark_lib.xsh")?.sha256
+  let rss_implementation_sha256 = common.digest_file(root / "scripts/measure_peak.c")?.sha256
   let loader_parts = target.musl_loader.split(separator: "/")
   let loader_basename = loader_parts[loader_parts.len() - 1]
   var mounts: List[sandbox_lib.Mount] = [
@@ -1286,7 +1390,8 @@ export proc benchmark_run(root: Path, target: targets_lib.Target, repetitions: I
     fail f"benchmark failed ({result.returncode}):\n{out_tail}\n{err_tail}"
   }
   if common.digest_file(root / "tests/benchmark/run.xsh")?.sha256 != runner_sha256
-    or common.digest_file(root / "scripts/benchmark_lib.xsh")?.sha256 != implementation_sha256 {
+    or common.digest_file(root / "scripts/benchmark_lib.xsh")?.sha256 != implementation_sha256
+    or common.digest_file(root / "scripts/measure_peak.c")?.sha256 != rss_implementation_sha256 {
     fail "benchmark implementation changed during measurement"
   }
   if common.digest_file(admitted.budget_path)?.sha256 != admitted.budget_digest {
@@ -1364,7 +1469,7 @@ export proc benchmark_run(root: Path, target: targets_lib.Target, repetitions: I
   metadata = metadata.set("toolchain_sha256", toolchain_input.sha256)
   metadata = metadata.set("runner_sha256", runner_sha256)
   metadata = metadata.set("implementation_sha256", implementation_sha256)
-  metadata = metadata.set("rss_implementation_sha256", implementation_sha256)
+  metadata = metadata.set("rss_implementation_sha256", rss_implementation_sha256)
   let document = render(records, repetitions, metadata)?
   let applied = match apply_memory(admitted.budget_document, target.triple, admitted.archive_sha256, archive_size, records) {
     Ok(value) => value
