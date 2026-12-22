@@ -17,30 +17,22 @@ proc child_environment(overrides: Map[Str]) -> Result[Map[Bytes], Error] {
   Ok(result)
 }
 
-proc serve(listener: TcpListener, certificate: Path, key: Path, child: ProcessHandle) -> Result[Unit, Error] {
+proc serve(listener: TcpListener, certificate: Path, key: Path, child: ProcessHandle) -> Result[Status, Error] {
   let started = time.monotonic()?
-  var status: Status? = null
-  var handshake_failures = 0
-  while status == null {
-    let done = process.wait_timeout([child], 10ms)?
-    if let completed = done { status = completed.status }
+  loop {
+    if let completed = process.wait_timeout([child], 10ms)? { return Ok(completed.status) }
     match listener.accept(timeout: 10ms) {
       Ok(connection) => {
         match connection.tls_accept(cert_chain: certificate, key: key, timeout: 5s) {
           Ok(_) => {
-            match connection.recv(max_bytes: 4096, timeout: 2s) {
-              Ok(_) => {}
-              Err(_) => { handshake_failures += 1 }
-            }
-            match connection.send(bytes.from_text("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")) {
-              Ok(_) => {}
-              Err(_) => { handshake_failures += 1 }
-            }
+            let _ = connection.recv(max_bytes: 4096, timeout: 2s)
+            let _ = connection.send(bytes.from_text("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"))
             let _ = connection.shutdown()
+            connection.close()
           }
-          Err(_) => { handshake_failures += 1 }
+          # A failed handshake has already closed the socket.
+          Err(_) => {}
         }
-        connection.close()
       }
       Err(NetError.Timeout) => {}
       Err(_) => {}
@@ -50,8 +42,6 @@ proc serve(listener: TcpListener, certificate: Path, key: Path, child: ProcessHa
       fail "TLS fixture timed out"
     }
   }
-  let _ = handshake_failures
-  Ok(())
 }
 
 proc main() -> Result[Unit, Error] {
@@ -101,8 +91,7 @@ proc main() -> Result[Unit, Error] {
     let plan = process.command_argv(argv[0], argv, cwd: fixture_root, env: env_map, env_clear: true,
       stdout: out_file, stderr: err_file, new_session: true)
     let child = spawn plan ?
-    serve(listener, fixtures / item.cert, fixtures / "server.key", child)?
-    let status = wait child ?
+    let status = serve(listener, fixtures / item.cert, fixtures / "server.key", child)?
     listener.close()
     let code = if status.exited() { status.exit_code()? } else { 127 }
     if code != item.expected {
