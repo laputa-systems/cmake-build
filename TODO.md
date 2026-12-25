@@ -1,7 +1,16 @@
 Prefix: CMKB
-Next: 6
+Next: 7
 
 # Open work
+### CMKB-5 · P2 · Restore the TLS 1.2 client case
+
+- **Area:** TLS qualification
+- **Where:** tests/tls/cases.xsh
+- **Problem:** The Python suite pinned the fixture server to TLS 1.2 for one case and TLS 1.3 for the rest. XSH's `tls_accept` has no protocol version argument, so every case now negotiates TLS 1.3 and a client that lost TLS 1.2 support would pass.
+- **Recommendation:** Add minimum and maximum versions to XSH's `tls_accept`, move the pinned runtime to that release, then pin a version in every case and add the TLS 1.2 one back.
+- **Fix with:** reference-parity
+- **Effort:** S
+
 ### CMKB-1 · P3 · Cover user-visible timing regressions with valid gates
 
 - **Area:** Performance measurement
@@ -38,11 +47,13 @@ Next: 6
 - **Fix with:** bench-pyramid
 - **Effort:** L
 
-### CMKB-5 · P2 · Restore the TLS 1.2 client case
+### CMKB-6 · P3 · Terminal version output omits the maintainer footer
 
-- **Area:** TLS qualification
-- **Where:** tests/tls/cases.xsh
-- **Problem:** The Python suite pinned the fixture server to TLS 1.2 for one case and TLS 1.3 for the rest. XSH's `tls_accept` has no protocol version argument, so every case now negotiates TLS 1.3 and a client that lost TLS 1.2 support would pass.
-- **Recommendation:** Add minimum and maximum versions to XSH's `tls_accept`, move the pinned runtime to that release, then pin a version in every case and add the TLS 1.2 one back.
-- **Fix with:** reference-parity
+- **Area:** Owned-tool CLI
+- **Where:** `patches/0002-cmake-owned-help-footer.patch`; https://github.com/joshuarli/usr/blob/728d4a2b/dotfiles/base/.agents/standards/design-cli.md#owned-tools
+- **Problem:** `cmake --version` prints its version without the maintainer footer that the owned-tool contract asks for on a terminal.
+- **Recommendation:** On a terminal, end the version output with the maintainer footer once. Keep the redirected output as it is, because scripts read it. Test both on a PTY and redirected.
+- **Acceptance:** A PTY test and a redirected test cover the version output, and the next release prints it.
+- **Fix with:** none
 - **Effort:** S
+
