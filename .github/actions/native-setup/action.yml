@@ -39,7 +39,7 @@ runs:
           .work/build/${{ inputs.target }}/phases/bootstrap
           .work/build/${{ inputs.target }}/phases/configure
           .work/build/${{ inputs.target }}/phases/cmake
-        key: qualification-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ steps.fingerprint.outputs.digest }}
+        key: qualification-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ steps.fingerprint.outputs.digest }}
     # Rust tool installation runs on the host from the locked component archives.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
