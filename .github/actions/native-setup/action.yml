@@ -39,11 +39,22 @@ runs:
           .work/build/${{ inputs.target }}/phases/bootstrap
           .work/build/${{ inputs.target }}/phases/configure
           .work/build/${{ inputs.target }}/phases/cmake
-        key: qualification-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ steps.fingerprint.outputs.digest }}
+        key: qualification-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ steps.fingerprint.outputs.digest }}
+    # Rust tool installation runs on the host from the locked component archives.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: .work/rust/${{ inputs.target }}/phases
-        key: rust-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ steps.fingerprint.outputs.digest }}
+        path: .work/rust/${{ inputs.target }}/phases/tools
+        key: rust-tools-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ hashFiles('bootstrap.lock.json', 'bootstrap/buildlib-tasks*', 'scripts/common.xsh', 'scripts/inputs_lib.xsh', 'scripts/phases_lib.xsh', 'scripts/rust_lib.xsh') }}
+    # Vendoring additionally depends on the locked Rustls source, patch and builder.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .work/rust/${{ inputs.target }}/phases/vendor
+        key: rust-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ hashFiles('bootstrap.lock.json', 'sources.lock.json', 'bootstrap/buildlib-tasks*', 'docker/builder.Dockerfile', 'patches/rustls-ffi/**', 'scripts/common.xsh', 'scripts/inputs_lib.xsh', 'scripts/phases_lib.xsh', 'scripts/rust_lib.xsh', 'scripts/sandbox_lib.xsh', 'scripts/targets_lib.xsh') }}
+    # The compiled static library remains bound to the entire audited build input key.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .work/rust/${{ inputs.target }}/phases/staticlib
+        key: rust-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.target }}-${{ steps.fingerprint.outputs.digest }}
     - name: Install pinned native tools
       shell: bash
       env:
