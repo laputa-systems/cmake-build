@@ -47,7 +47,7 @@ test-native:
 
 lint:
 	mkdir -p "$(TMPDIR)"
-	$(XSHT) check build.xsh scripts tests $(TEST_XSH)
+	$(XSHT) check build.xsh scripts tests .github/workflows/scripts/ci_reuse.xsh $(TEST_XSH)
 
 clean:
 	@for parent in ./.work; do \
