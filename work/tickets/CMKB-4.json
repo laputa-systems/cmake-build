@@ -1,0 +1,18 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/cmake-build",
+    "id": "CMKB-4"
+  },
+  "title": "Improve benchmark admission and workload coverage",
+  "priority": "P3",
+  "state": "open",
+  "problem": "The coordinator requires a complete matrix and finds some prerequisites after preparation; no short production workload is selectable. Configure and startup cover real work but package, install, CTest, CPack and network journeys lack performance measurements. Where: scripts/bench.xsh; tests/benchmark/run.xsh; docs/performance.md:20.",
+  "recommendation": "Add a short supported production path and early read-only admission, then assess representative missing journeys.",
+  "scope": [
+    "scripts/bench.xsh",
+    "tests/benchmark/run.xsh",
+    "docs/performance.md"
+  ]
+}

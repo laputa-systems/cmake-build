@@ -246,4 +246,4 @@ Each deliverable is met only when its command passes on the integrated `main`.
 - Run the full ultrareview when available (no ticket recorded).
 - Prove selected Laputa consumers when separately authorized (no ticket recorded).
 
-Ticket details are in [TODO.md](../TODO.md).
+Ticket details are in [work/tickets](../work/tickets).
