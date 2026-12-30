@@ -1,0 +1,17 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/cmake-build",
+    "id": "CMKB-2"
+  },
+  "title": "Add attribution for configure and memory regressions",
+  "priority": "P3",
+  "state": "open",
+  "problem": "The untimed syscall summary covers unchanged reconfigure, but CPU sampling, allocation attribution, operation traces and I/O byte counters are absent; image RSS excludes child memory. Regressions cannot reliably be attributed.",
+  "recommendation": "Add separate opt-in CPU sampling and scoped memory or allocation diagnostics, then evaluate I/O tracing.",
+  "scope": [
+    "tests/benchmark/run.xsh",
+    "scripts/benchmark_lib.xsh"
+  ]
+}

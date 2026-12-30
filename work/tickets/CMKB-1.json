@@ -1,0 +1,17 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/cmake-build",
+    "id": "CMKB-1"
+  },
+  "title": "Cover user-visible timing regressions with valid gates",
+  "priority": "P3",
+  "state": "open",
+  "problem": "The coordinator enforces size and image RSS but does not gate wall or CPU timing; existing x86 timing limits are unused and ARM lacks them. A configure or startup regression can pass release. Host load alone does not establish validity.",
+  "recommendation": "Establish representative interleaved timing gates and host readiness with an accepted anchor; review obsolete timing limits.",
+  "scope": [
+    "scripts/benchmark_lib.xsh",
+    "release-budgets.json"
+  ]
+}

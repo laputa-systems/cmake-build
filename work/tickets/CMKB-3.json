@@ -1,0 +1,22 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/cmake-build",
+    "id": "CMKB-3"
+  },
+  "title": "Clarify superseded historical performance studies",
+  "priority": "P3",
+  "state": "open",
+  "problem": "Legacy and Rustls study RSS is invalid and superseded by corrected image RSS baselines; O2, Oz, ThinLTO and GC are historical experiments, not current release gates. Readers can mistake old comparisons for current evidence. Where: docs/performance-legacy-x86_64.md:3; docs/performance-legacy-aarch64.md:3; docs/performance-rust-release.md:3; docs/performance-o2.md:3; docs/performance-oz.md:3; docs/performance-thinlto.md:3; docs/performance-gc.md:3.",
+  "recommendation": "Index the studies by artifact and explicitly distinguish superseded findings and current gates without deleting history.",
+  "scope": [
+    "docs/performance-legacy-x86_64.md",
+    "docs/performance-legacy-aarch64.md",
+    "docs/performance-rust-release.md",
+    "docs/performance-o2.md",
+    "docs/performance-oz.md",
+    "docs/performance-thinlto.md",
+    "docs/performance-gc.md"
+  ]
+}
